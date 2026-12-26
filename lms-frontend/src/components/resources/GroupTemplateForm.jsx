@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { getApiError } from '../../api/apiClient.js';
+import MonthPicker from '../common/MonthPicker.jsx';
+
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const blankSchedule = () => ({ day: '', start_time: '', end_time: '' });
+
+const normalizeSchedule = (items) => items.map((item) => ({
+  day: item.day || '',
+  start_time: item.start_time || item.time || '',
+  end_time: item.end_time || '',
+}));
+
+export default function GroupTemplateForm({ record, locationId, mutation, subjects, programs = [], onClose }) {
+  const [form, setForm] = useState({
+    name: '', pack_id: '', max_students: 12, is_active: 1, active_from_month: '', active_to_month: '', schedule_days: [blankSchedule()], subjects: [],
+  });
+
+  useEffect(() => {
+    setForm(record ? {
+      name: record.name || '',
+      pack_id: record.pack_id || '',
+      max_students: Number(record.max_students || 12),
+      is_active: Number(record.is_active ?? 1),
+      active_from_month: record.active_from_month || '',
+      active_to_month: record.active_to_month || '',
+      schedule_days: record.schedule_days?.length ? normalizeSchedule(record.schedule_days) : [blankSchedule()],
+      subjects: record.subjects || [],
+    } : { name: '', pack_id: '', max_students: 12, is_active: 1, active_from_month: '', active_to_month: '', schedule_days: [blankSchedule()], subjects: [] });
+  }, [record]);
+
+  const updateSchedule = (index, patch) => setForm((current) => ({
+    ...current,
+    schedule_days: current.schedule_days.map((item, i) => i === index ? { ...item, ...patch } : item),
+  }));
+  const updateSubject = (index, patch) => setForm((current) => ({
+    ...current,
+    subjects: current.subjects.map((item, i) => i === index ? { ...item, ...patch } : item),
+  }));
+
+  return <form className="resource-form" onSubmit={(event) => {
+    event.preventDefault();
+    mutation.mutate({ ...form, location_id: locationId });
+  }}>
+    {mutation.isError && <div className="form-error">{getApiError(mutation.error)}</div>}
+    <div className="form-grid">
+      <label>Emri i grupit<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+      <label>Maximum students<input required type="number" min="1" value={form.max_students} onChange={(e) => setForm({ ...form, max_students: Number(e.target.value) })} /></label>
+      <label className="full">Shto në një program<select value={form.pack_id} onChange={(e) => setForm({ ...form, pack_id: e.target.value ? Number(e.target.value) : '' })}><option value="">Zgjidhni programin</option>{record?.pack_id && !programs.some((program) => Number(program.id) === Number(record.pack_id)) && <option value={record.pack_id}>{record.pack_name || 'Currently assigned program'}</option>}{programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}</select></label>
+      <label>Active from<MonthPicker label="Active from" value={form.active_from_month} onChange={(value) => setForm({ ...form, active_from_month: value, active_to_month: form.active_to_month && form.active_to_month < value ? value : form.active_to_month })} /></label>
+      <label>Active until<MonthPicker label="Active until" value={form.active_to_month} minValue={form.active_from_month} onChange={(value) => setForm({ ...form, active_to_month: value })} /></label>
+    </div>
+    <div className="assignment-list">
+      <strong>Lëndët dhe mësimdhënësit</strong>
+      {form.subjects.map((assignment, index) => {
+        const subject = subjects.find((item) => Number(item.id) === Number(assignment.subject_id));
+        return <div className="subject-assignment" key={index}>
+          <label>Lënda<select required value={assignment.subject_id || ''} onChange={(e) => updateSubject(index, { subject_id: Number(e.target.value), tutor_user_id: '' })}><option value="">Zgjidhni lëndën</option>{subjects.filter((item) => Number(item.id) === Number(assignment.subject_id) || !form.subjects.some((entry) => Number(entry.subject_id) === Number(item.id))).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label>Mësimdhënësi<select required disabled={!subject} value={assignment.tutor_user_id || ''} onChange={(e) => updateSubject(index, { tutor_user_id: Number(e.target.value) })}><option value="">Zgjidhni mësimdhënësin</option>{(subject?.raw?.tutors || []).map((tutor) => <option key={tutor.id} value={tutor.id}>{tutor.name || tutor.email}</option>)}</select></label>
+          <button type="button" className="icon-remove" aria-label="Hiq lëndën" onClick={() => setForm({ ...form, subjects: form.subjects.filter((_, i) => i !== index) })}>×</button>
+        </div>;
+      })}
+      <button type="button" className="secondary-button compact" onClick={() => setForm({ ...form, subjects: [...form.subjects, { subject_id: '', tutor_user_id: '' }] })}>+ Add subject</button>
+    </div>
+    <div className="assignment-list">
+      <strong>Orari</strong>
+      {form.schedule_days.map((item, index) => <div className="schedule-assignment" key={index}>
+        <label>Dita<select required value={item.day} onChange={(e) => updateSchedule(index, { day: e.target.value })}><option value="">Zgjidhni ditën</option>{days.filter((day) => day === item.day || !form.schedule_days.some((entry) => entry.day === day)).map((day) => <option key={day}>{day}</option>)}</select></label>
+        <label>Session starts<input required type="time" value={item.start_time} onChange={(e) => updateSchedule(index, { start_time: e.target.value })} /></label>
+        <label>Session ends<input required type="time" min={item.start_time || undefined} value={item.end_time} onChange={(e) => updateSchedule(index, { end_time: e.target.value })} /></label>
+        {index > 0 && <button type="button" className="icon-remove" aria-label="Hiq ditën" onClick={() => setForm({ ...form, schedule_days: form.schedule_days.filter((_, i) => i !== index) })}>×</button>}
+      </div>)}
+      {form.schedule_days.length < 7 && <button type="button" className="secondary-button compact" onClick={() => setForm({ ...form, schedule_days: [...form.schedule_days, blankSchedule()] })}>+ Add day</button>}
+    </div>
+    <label><span className="check-control"><input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked ? 1 : 0 })} /><span>Active group</span></span></label>
+    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Anulo</button><button className="primary-button" disabled={mutation.isPending}>{mutation.isPending ? 'Duke ruajtur…' : record ? 'Ruaj ndryshimet' : 'Krijo grupin'}</button></div>
+  </form>;
+}

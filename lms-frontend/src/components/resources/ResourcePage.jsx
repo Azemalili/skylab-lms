@@ -1,0 +1,272 @@
+import { useMemo, useState } from 'react';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { archiveResource, createResource, deleteResource, getSubjectTutors, linkStudentToParent, listResource, restoreResource, saveSubjectTutors, updateResource } from '../../api/resourceApi.js';
+import { getApiError } from '../../api/apiClient.js';
+import { useAuthStore } from '../../store/authStore.js';
+import Modal from '../common/Modal.jsx';
+import ConfirmDialog from '../common/ConfirmDialog.jsx';
+import Spinner from '../common/Spinner.jsx';
+import ResourceForm from './ResourceForm.jsx';
+import SubjectTutorsForm from './SubjectTutorsForm.jsx';
+import GroupTemplateForm from './GroupTemplateForm.jsx';
+import { formatDate } from '../../utils/date.js';
+
+const valueAt = (row, column) => {
+  const value = column.render ? column.render(row) : row[column.key];
+  if (column.type === 'date' && value) return formatDate(value);
+  if (column.type === 'money' && value !== null && value !== undefined) {
+    return `${Number(value).toLocaleString()} MKD`;
+  }
+  if (column.type === 'boolean') return value ? 'Aktiv' : 'Noaktiv';
+  return value ?? '—';
+};
+
+export default function ResourcePage({ config }) {
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const [linking, setLinking] = useState(null);
+  const [managingTutors, setManagingTutors] = useState(null);
+  const [archiving, setArchiving] = useState(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [readingText, setReadingText] = useState(null);
+  const [parentLink, setParentLink] = useState({ parentId: '', relation: 'guardian' });
+  const [toast, setToast] = useState('');
+  const context = useAuthStore((state) => state.activeContext);
+  const locationId = context?.location_id;
+  const queryClient = useQueryClient();
+  const canWrite = config.writeRoles.includes(context?.role);
+  const canDelete = config.allowDelete !== false &&
+    (config.deleteRoles || ['admin']).includes(context?.role);
+  const canLinkParent = (config.linkParentRoles || []).includes(context?.role);
+  const canManageTutors = (config.tutorRoles || []).includes(context?.role);
+  const canArchive = (config.archiveRoles || []).includes(context?.role);
+  const canAct = canWrite || canDelete || canLinkParent || canManageTutors || canArchive;
+  const key = [config.endpoint, locationId];
+
+  const listQuery = useQuery({
+    queryKey: key,
+    queryFn: () => listResource(config.endpoint, locationId, canArchive ? { include_archived: 1 } : {}),
+    enabled: Boolean(locationId),
+  });
+
+  const referenceQueries = useQueries({
+    queries: (config.references || []).map((reference) => ({
+      queryKey: [reference.endpoint, locationId, 'options'],
+      queryFn: () => listResource(reference.endpoint, locationId),
+      enabled: Boolean(locationId),
+    })),
+  });
+  const references = Object.fromEntries(
+    (config.references || []).map((reference, index) => [
+      reference.key,
+      (referenceQueries[index]?.data || []).filter(reference.filter || (() => true)).map((row) => ({
+        id: row.id,
+        value: row.id,
+        name: reference.label(row),
+        label: reference.label(row),
+        raw: row,
+      })),
+    ])
+  );
+
+  const finish = (message) => {
+    queryClient.invalidateQueries({ queryKey: key });
+    setShowForm(false);
+    setEditing(null);
+    setDeleting(null);
+    setToast(message);
+    window.setTimeout(() => setToast(''), 2500);
+  };
+  const saveMutation = useMutation({
+    mutationFn: (payload) =>
+      editing
+        ? updateResource(config.endpoint, editing.id, payload)
+        : createResource(config.endpoint, payload),
+    onSuccess: () => finish(editing ? `${config.singular} u përditësua.` : `${config.singular} u krijua.`),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteResource(config.endpoint, deleting.id),
+    onSuccess: () => finish(`${config.singular} u hoq.`),
+  });
+  const archiveMutation = useMutation({
+    mutationFn: () => archiving.archived_at
+      ? restoreResource(config.endpoint, archiving.id)
+      : archiveResource(config.endpoint, archiving.id),
+    onSuccess: () => {
+      const restored = Boolean(archiving.archived_at);
+      setArchiving(null);
+      queryClient.invalidateQueries({ queryKey: key });
+      setToast(`${config.singular} ${restored ? 'u rikthye nga arkivi' : 'u arkivua'}.`);
+      window.setTimeout(() => setToast(''), 2500);
+    },
+  });
+  const linkParentMutation = useMutation({
+    mutationFn: () => linkStudentToParent({
+      parentId: Number(parentLink.parentId),
+      studentId: linking.id,
+      relation: parentLink.relation,
+    }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['parent-portal'] });
+      setLinking(null);
+      setParentLink({ parentId: '', relation: 'guardian' });
+      setToast('Student u lidh me prindin.');
+      window.setTimeout(() => setToast(''), 2500);
+    },
+  });
+  const tutorsQuery = useQuery({ queryKey: ['subject-tutors', managingTutors?.id], queryFn: () => getSubjectTutors(managingTutors.id), enabled: Boolean(managingTutors) });
+  const tutorsMutation = useMutation({
+    mutationFn: (ids) => saveSubjectTutors(managingTutors.id, ids),
+    onSuccess: (data) => {
+      const subjectId = managingTutors.id;
+      const tutors = data.tutors || [];
+      queryClient.setQueryData(['subject-tutors', subjectId], tutors);
+      queryClient.setQueryData(key, (current = []) => current.map((row) =>
+        Number(row.id) === Number(subjectId) ? { ...row, tutors } : row
+      ));
+      queryClient.invalidateQueries({ queryKey: ['subject-tutors', subjectId] });
+      queryClient.invalidateQueries({ queryKey: key });
+      setManagingTutors(null);
+      setToast('Teachers e kualifikuar u ruajtën.');
+    },
+  });
+
+  const rows = useMemo(() => {
+    const term = search.toLowerCase();
+    return (listQuery.data || []).filter((row) =>
+      (!canArchive || Boolean(row.archived_at) === showArchived) && config.searchKeys.some((keyName) =>
+        String(row[keyName] ?? '').toLowerCase().includes(term)
+      )
+    );
+  }, [listQuery.data, search, config.searchKeys, canArchive, showArchived]);
+
+  const openCreate = () => { setEditing(null); setShowForm(true); saveMutation.reset(); };
+  const openEdit = (row) => { setEditing(row); setShowForm(true); saveMutation.reset(); };
+  const openDelete = (row) => { setDeleting(row); deleteMutation.reset(); };
+  const openLinkParent = (row) => {
+    setLinking(row);
+    setParentLink({ parentId: '', relation: 'guardian' });
+    linkParentMutation.reset();
+  };
+
+  return (
+    <>
+      <div className="page-heading">
+        <div><span className="eyebrow">{config.eyebrow}</span><h1>{config.title}</h1><p>{config.description}</p></div>
+        {canWrite && <button className="primary-button" onClick={openCreate}>+ Add {config.singular.toLowerCase()}</button>}
+      </div>
+      {toast && <div className="toast">{toast}</div>}
+      <section className="panel">
+        <div className="table-toolbar">
+          <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${config.title.toLowerCase()}`} /></label>
+          {canArchive && <div className="archive-tabs"><button type="button" className={!showArchived ? 'active' : ''} onClick={() => setShowArchived(false)}>Aktuale</button><button type="button" className={showArchived ? 'active' : ''} onClick={() => setShowArchived(true)}>Arkivo</button></div>}
+          <span className="result-count">{rows.length} regjistrime</span>
+        </div>
+        {listQuery.isLoading ? (
+          <div className="state-box"><Spinner /><p>Duke ngarkuar {config.title.toLowerCase()}…</p></div>
+        ) : listQuery.isError ? (
+          <div className="state-box error"><strong>Nuk mund të ngarkoheshin {config.title.toLowerCase()}</strong><p>{getApiError(listQuery.error)}</p><button onClick={() => listQuery.refetch()}>Provo përsëri</button></div>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead><tr>{config.columns.map((column) => <th key={column.key}>{column.label}</th>)}{canAct && <th />}</tr></thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    {config.columns.map((column) => {
+                      const value = valueAt(row, column);
+                      if (column.type === 'long-text' && String(value).length > (column.maxLength || 80)) {
+                        return <td key={column.key}><span className="long-text-preview">{String(value).slice(0, column.maxLength || 80).trimEnd()}… <button type="button" onClick={() => setReadingText({ title: column.label, text: String(value) })}>Lexo më shumë</button></span></td>;
+                      }
+                      return <td key={column.key}>{value}</td>;
+                    })}
+                    {canAct && <td><div className="row-actions">{canManageTutors && !row.archived_at && <button onClick={() => setManagingTutors(row)}>Mësimdhënësit</button>}{canLinkParent && !row.archived_at && <button onClick={() => openLinkParent(row)}>Lidh me prindin</button>}{canWrite && !row.archived_at && <button onClick={() => openEdit(row)}>Ndrysho</button>}{canArchive && <button onClick={() => { setArchiving(row); archiveMutation.reset(); }}>{row.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'}</button>}{canDelete && (!canArchive || row.archived_at) && <button className="delete" onClick={() => openDelete(row)}>Hiq</button>}</div></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length === 0 && <div className="state-box"><strong>Ende nuk ka {config.title.toLowerCase()}</strong><p>{canWrite ? `Shtoni të parin: ${config.singular.toLowerCase()} për këtë degë.` : 'Nuk ka regjistrime për këtë degë.'}</p></div>}
+          </div>
+        )}
+      </section>
+
+      {showForm && (
+        <Modal title={`${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide>
+          {config.customForm === 'group-template' ? <GroupTemplateForm
+            record={editing}
+            locationId={locationId}
+            mutation={saveMutation}
+            subjects={references.subjects || []}
+            programs={references.programs || []}
+            onClose={() => setShowForm(false)}
+          /> : <ResourceForm
+            fields={config.fields}
+            record={editing}
+            locationId={locationId}
+            mutation={saveMutation}
+            references={references}
+            onClose={() => setShowForm(false)}
+          />}
+        </Modal>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={`Remove ${config.singular.toLowerCase()}?`}
+          message={`This will remove “${config.displayName(deleting)}”. The backend will protect records that are still in use.`}
+          error={deleteMutation.isError ? getApiError(deleteMutation.error) : ''}
+          busy={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate()}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+      {archiving && <ConfirmDialog
+        title={`${archiving.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'} ${config.singular.toLowerCase()}?`}
+        message={archiving.archived_at ? `This will unarchive “${config.displayName(archiving)}”, mark it active, and return it to the current list.` : `This will archive “${config.displayName(archiving)}” and mark it inactive without deleting its data.`}
+        error={archiveMutation.isError ? getApiError(archiveMutation.error) : ''}
+        busy={archiveMutation.isPending}
+        confirmLabel={archiving.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'}
+        busyLabel={archiving.archived_at ? 'Duke rikthyer…' : 'Duke arkivuar…'}
+        confirmClassName={archiving.archived_at ? 'primary-button' : 'danger-button'}
+        onConfirm={() => archiveMutation.mutate()}
+        onClose={() => setArchiving(null)}
+      />}
+      {readingText && <Modal title={readingText.title} onClose={() => setReadingText(null)}>
+        <p className="full-text-content">{readingText.text}</p>
+        <div className="modal-actions"><button type="button" className="primary-button" onClick={() => setReadingText(null)}>Mbyll</button></div>
+      </Modal>}
+      {linking && (
+        <Modal title="Lidh me prindin" subtitle={`Lidheni ${config.displayName(linking)} me një llogari ekzistuese të prindit.`} onClose={() => setLinking(null)}>
+          <form className="resource-form" onSubmit={(event) => { event.preventDefault(); linkParentMutation.mutate(); }}>
+            {linkParentMutation.isError && <div className="form-error">{getApiError(linkParentMutation.error)}</div>}
+            {(references.parents || []).length === 0 ? (
+              <div className="notice">Nuk ka prindër në këtë degë. Fillimisht ftoni ose krijoni një prind.</div>
+            ) : (
+              <div className="form-grid">
+                <label className="full">Prindi
+                  <select value={parentLink.parentId} onChange={(event) => setParentLink({ ...parentLink, parentId: event.target.value })} required>
+                    <option value="">Zgjidhni prindin</option>
+                    {(references.parents || []).map((parent) => <option key={parent.id} value={parent.id}>{parent.label}</option>)}
+                  </select>
+                </label>
+                <label className="full">Relationship
+                  <select value={parentLink.relation} onChange={(event) => setParentLink({ ...parentLink, relation: event.target.value })} required>
+                    <option value="father">Babai</option>
+                    <option value="mother">Nëna</option>
+                    <option value="guardian">Kujdestari</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            <div className="modal-actions">
+              <button type="button" className="secondary-button" onClick={() => setLinking(null)}>Anulo</button>
+              <button className="primary-button" disabled={!parentLink.parentId || linkParentMutation.isPending}>{linkParentMutation.isPending ? 'Linking…' : 'Link parent'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {managingTutors && <Modal title="Mësimdhënësit e lëndës" subtitle="Zgjidhni çdo mësimdhënës të kualifikuar për këtë lëndë." onClose={() => setManagingTutors(null)}><SubjectTutorsForm subject={managingTutors} teachers={references.teachers || []} query={tutorsQuery} mutation={tutorsMutation} onClose={() => setManagingTutors(null)} /></Modal>}
+    </>
+  );
+}

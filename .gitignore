@@ -1,0 +1,14 @@
+.DS_Store
+.vscode/
+node_modules/
+.env*
+!.env.example
+dist/
+build/
+coverage/
+uploads/
+*.log
+*.pem
+*.key
+*.sqlite*
+*.sql.gz
