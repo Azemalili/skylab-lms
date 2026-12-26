@@ -22,3 +22,13 @@ Run `npm start --prefix lms-backend` and `npm run dev --prefix lms-frontend` in 
 ## Contributing
 
 Branch from main, make focused commits and open a pull request. Run frontend tests with `npm test --prefix lms-frontend`. Use a disposable database for backend workflow tests because they write records.
+
+## Shared development database (Filess)
+
+Use Node 22.13+ and install dependencies as above. Ask the project owner for the MySQL URI through a private channel. In lms-backend/.env.filess add one line, replacing the placeholder with the URI from Filess:
+
+    FILESS_URL="mysql://USER:PASSWORD@HOST:PORT/DATABASE"
+
+Run `npm run start:shared --prefix lms-backend` instead of the local API command. Start the frontend normally. Sign in with a separate test account from the project owner. The shared database is already initialized. Do not run migrations, fixtures or workflow tests against it. Use synthetic data only. Never commit or post the URI.
+
+Free capacity is 10 MB and five simultaneous connections total. Each backend uses one connection at a time. Close unused SQL clients. Stop the shared API and use `npm start --prefix lms-backend` to switch back to local MySQL.

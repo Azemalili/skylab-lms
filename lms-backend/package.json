@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node database/program-generation-flow-test.js",
     "test:workflow": "node database/program-generation-flow-test.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "start:shared": "node --env-file=.env.filess server.js"
   },
   "keywords": [],
   "author": "",
