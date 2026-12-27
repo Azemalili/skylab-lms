@@ -19,7 +19,7 @@
   --err-bg: #fce8e6; --err-ink: #a8201a;
   --mute-bg: #eef1f5; --mute-ink: #46536b;
 
-  --menu-width: 240px;
+  --menu-width: 268px;
   --gutter: 36px;
   --content: 1180px;
   --shadow-menu: 0 10px 28px rgba(7, 46, 114, .14);
@@ -39,7 +39,7 @@
   line-height: 1.5;
 }
 
-@media (max-width: 1280px) { .app-shell { --menu-width: 220px; --gutter: 28px; } }
+@media (max-width: 1280px) { .app-shell { --menu-width: 260px; --gutter: 28px; } }
 @media (max-width: 1024px) { .app-shell { --gutter: 24px; } }
 @media (max-width: 640px) { .app-shell { --gutter: 16px; } }
 
