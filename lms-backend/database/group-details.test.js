@@ -44,18 +44,16 @@ after(async () => {
   await db.end();
 });
 
-test('a group shows the generations that use it, newest first, with their students', async () => {
+test('a group shows the generations that use it, newest first, with the places taken by active students', async () => {
   const details = await groups.details(group);
   assert.equal(details.name, 'Used');
   assert.deepEqual(details.generations.map((item) => item.name), ['Generation 2', 'Generation 1']);
-  assert.deepEqual(details.generations[0].students, []);
   assert.equal(details.generations[1].max_students, 10);
-  assert.deepEqual(details.generations[1].students.map(({ first_name, last_name, status }) => [first_name, last_name, status]), [['Arta', 'Aliu', 'completed'], ['Zana', 'Berisha', 'active']]);
+  assert.deepEqual(details.generations.map((item) => item.places_taken), [0, 1]);
 });
 
-test('student records carry only what the page shows', async () => {
-  const [student] = (await groups.details(group)).generations[1].students;
-  assert.deepEqual(Object.keys(student).sort(), ['enrolled_at', 'first_name', 'id', 'last_name', 'status']);
+test('the details carry no student records', async () => {
+  assert.ok((await groups.details(group)).generations.every((item) => !('students' in item)));
 });
 
 test('a group no generation uses has an empty list', async () => {
