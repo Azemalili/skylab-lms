@@ -34,6 +34,7 @@ class GenerationService {
 
     const id = await repository.createConfigured(
       {
+        groups: body.groups,
         locationId: Number(body.location_id),
         name: body.name.trim(),
         number: Number(body.number),

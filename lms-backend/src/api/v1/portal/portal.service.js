@@ -6,6 +6,16 @@ function notFound(message) {
   return error;
 }
 
+const locations = require('../../../models/location.model');
+
+async function branchCalendar(locationId) {
+  const location = await locations.findById(locationId);
+  if (!location?.time_zone) throw notFound('Branch time zone not configured.');
+  const timeZone = location.time_zone;
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date());
+  return { timeZone, day };
+}
+
 class PortalService {
   validateChild(body) {
     for (const field of ['first_name', 'last_name', 'birthdate', 'gender', 'relation']) {
@@ -47,13 +57,14 @@ class PortalService {
     const branchId = Number(locationId);
     const profile = await repository.profile('parents', userId, branchId);
     if (!profile) throw notFound('Parent profile not found for this branch.');
+    const { timeZone, day } = await branchCalendar(branchId);
     const [children, activeGenerations, applicationOptions, applications] = await Promise.all([
       repository.parentChildren(profile.id, branchId),
-      repository.activeGenerations(branchId),
-      repository.applicationOptions(branchId),
+      repository.activeGenerations(branchId, day),
+      repository.applicationOptions(branchId, day),
       repository.applications(profile.id, branchId),
     ]);
-    return { profile, children, active_generations: activeGenerations.map((generation) => ({ ...generation, programs: applicationOptions[generation.id] || [] })), applications };
+    return { time_zone: timeZone, profile, children, active_generations: activeGenerations.map((generation) => ({ ...generation, programs: applicationOptions[generation.id] || [] })), applications };
   }
 
   async addChild(userId, locationId, body) {
@@ -87,7 +98,8 @@ class PortalService {
     const packId = Number(body.pack_id), groupId = Number(body.group_id);
     if (!studentId || !generationId || !packId || !groupId) throw this.error('Student, generation, program, and group are required.', 422);
     if (!await repository.ownedChild(profile.id, studentId, locationId)) throw this.error('Child does not belong to this parent.', 403);
-    if (!await repository.activeGeneration(generationId, locationId)) throw this.error('Generation is not active in this branch.', 422);
+    const { day } = await branchCalendar(locationId);
+    if (!await repository.activeGeneration(generationId, locationId, day)) throw this.error('Regjistrimi për këtë gjeneratë nuk është i hapur në këtë degë.', 422);
     if (!await repository.validApplicationPlacement(studentId, generationId, packId, groupId, locationId)) throw this.error('The selected program or group is unavailable, full, or outside the child age range.', 422);
     return { studentId, generationId, packId, groupId, notes: (body.notes || '').trim() || null };
   }

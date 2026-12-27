@@ -29,7 +29,8 @@ class LocationService {
       body.name.trim(),
       (body.address || '').trim() || null,
       (body.phone || '').trim() || null,
-      body.is_active !== undefined ? Number(body.is_active) : 1
+      body.is_active !== undefined ? Number(body.is_active) : 1,
+      body.time_zone
     );
 
     return { id, message: 'Location created.' };
@@ -48,7 +49,8 @@ class LocationService {
       body.name.trim(),
       (body.address || '').trim() || null,
       (body.phone || '').trim() || null,
-      body.is_active !== undefined ? Number(body.is_active) : 1
+      body.is_active !== undefined ? Number(body.is_active) : 1,
+      body.time_zone
     );
 
     return { message: 'Location updated.' };
