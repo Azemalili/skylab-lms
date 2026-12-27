@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +23,7 @@ const enrolled = [
   { id: 1, student_id: 1, first_name: 'Ardit', last_name: 'Krasniqi', pack_name: 'Robotikë', group_name: 'K1', gjenerata_number: 5, status: 'active', total_amount: '11500.00' },
   { id: 2, student_id: 2, first_name: 'Elira', last_name: 'Hoxha', pack_name: 'Robotikë', group_name: 'K1', gjenerata_number: 5, status: 'completed', total_amount: '3000.00' },
   { id: 3, student_id: 1, first_name: 'Ardit', last_name: 'Krasniqi', pack_name: 'Kimi', group_name: 'S1', gjenerata_number: 3, status: 'dropped', total_amount: '2000.00' },
-];
+].map(row => ({ ...row, branch_time_zone: 'Europe/Skopje' }));
 const paid = (id, enrollment_id, amount) => ({ id, enrollment_id, first_name: 'Ardit', last_name: 'Krasniqi', amount, payment_date: '2026-12-03', method: 'cash' });
 const openDebts = async (role = 'admin') => {
   listResource.mockResolvedValue(enrolled);
@@ -129,6 +129,27 @@ describe('PaymentsPage', () => {
     expect(screen.getByRole('button', { name: '+ Regjistro pagesën' })).toBeInTheDocument();
   });
 
+  it('uses the selected branch date across midnight and preserves manual dates', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2027-01-01T23:30:00Z'));
+      listResource.mockResolvedValue([enrolled[0], { ...enrolled[0], id: 2, gjenerata_number: 6, branch_time_zone: 'America/New_York' }]);
+      await renderAs('administrator');
+      await userEvent.click(screen.getByRole('button', { name: '+ Regjistro pagesën' }));
+      const select = await screen.findByLabelText('Regjistrimi');
+      const date = screen.getByLabelText('Data e pagesës');
+      await userEvent.selectOptions(select, '1');
+      expect(date).toHaveValue('2027-01-02');
+      await userEvent.selectOptions(select, '2');
+      expect(date).toHaveValue('2027-01-01');
+      fireEvent.change(date, { target: { value: '2026-12-30' } });
+      await userEvent.selectOptions(select, '1');
+      expect(date).toHaveValue('2026-12-30');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('offers active enrolments and the others only while they have a debt', async () => {
     listResource.mockResolvedValue([...enrolled, { ...enrolled[1], id: 4, first_name: 'Blerta', status: 'active' }]);
     getPayments.mockResolvedValue([paid(1, 1, '4500.00'), paid(2, 2, '3000.00'), paid(4, 4, '3000.00')]);
@@ -137,7 +158,7 @@ describe('PaymentsPage', () => {
     await screen.findAllByText('Ardit Krasniqi');
     await userEvent.click(screen.getByRole('button', { name: '+ Regjistro pagesën' }));
     await vi.waitFor(() => expect([...screen.getByLabelText('Regjistrimi').options].slice(1).map((option) => option.text)).toEqual([
-      'Ardit Krasniqi · K1', 'Ardit Krasniqi · S1 · Ndërprerë', 'Blerta Hoxha · K1',
+      'Ardit Krasniqi · K1 · Gjenerata 5', 'Ardit Krasniqi · S1 · Gjenerata 3 · Ndërprerë', 'Blerta Hoxha · K1 · Gjenerata 5',
     ]));
   });
 
