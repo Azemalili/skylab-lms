@@ -86,17 +86,108 @@ describe('PaymentsPage', () => {
     getPayments.mockResolvedValue([{ id: 7, first_name: 'Ardit', last_name: 'Krasniqi', amount: '4500.00', payment_date: '2026-12-03', method: 'bank_transfer', created_by_email: 'dega@skylab.test' }]);
   });
 
-  it('keeps remove in the row menu for a branch administrator', async () => {
-    const row = await renderAs('admin');
-    expect(within(row).queryByText('Hiq')).not.toBeInTheDocument();
+  const askToRemove = async (row) => {
     await userEvent.click(within(row).getByRole('button', { name: /Më shumë veprime/ }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Hiq' }));
+    return screen.getByRole('dialog');
+  };
+
+  it.each(['administrator', 'admin'])('lets %s remove a payment only after confirming', async (role) => {
+    const row = await renderAs(role);
+    expect(within(row).queryByText('Hiq')).not.toBeInTheDocument();
+    const dialog = await askToRemove(row);
+    expect(dialog).toHaveTextContent('4,500 MKD');
+    expect(dialog).toHaveTextContent('Ardit Krasniqi');
+    expect(deletePayment).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hiq' }));
     expect(deletePayment.mock.calls[0][0]).toBe(7);
+    expect(await screen.findByText('Pagesa u hoq.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('gives other roles no row actions', async () => {
-    const row = await renderAs('administrator');
+  it('keeps the payment when removing is cancelled', async () => {
+    const dialog = await askToRemove(await renderAs('admin'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Anulo' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(deletePayment).not.toHaveBeenCalled();
+  });
+
+  it('says so when a payment could not be removed', async () => {
+    deletePayment.mockRejectedValueOnce({ response: { data: { message: 'Pagesa ka një faturë.' } } });
+    const dialog = await askToRemove(await renderAs('admin'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hiq' }));
+    expect(await within(dialog).findByText('Pagesa ka një faturë.')).toBeInTheDocument();
+  });
+
+  it('gives a head of education no row actions', async () => {
+    const row = await renderAs('head_of_education');
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it.each(['administrator', 'admin', 'head_of_education'])('lets %s record a payment', async (role) => {
+    await renderAs(role);
+    expect(screen.getByRole('button', { name: '+ Regjistro pagesën' })).toBeInTheDocument();
+  });
+
+  it('offers active enrolments and the others only while they have a debt', async () => {
+    listResource.mockResolvedValue([...enrolled, { ...enrolled[1], id: 4, first_name: 'Blerta', status: 'active' }]);
+    getPayments.mockResolvedValue([paid(1, 1, '4500.00'), paid(2, 2, '3000.00'), paid(4, 4, '3000.00')]);
+    useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } });
+    render(<QueryClientProvider client={new QueryClient()}><PaymentsPage /></QueryClientProvider>);
+    await screen.findAllByText('Ardit Krasniqi');
+    await userEvent.click(screen.getByRole('button', { name: '+ Regjistro pagesën' }));
+    await vi.waitFor(() => expect([...screen.getByLabelText('Regjistrimi').options].slice(1).map((option) => option.text)).toEqual([
+      'Ardit Krasniqi · K1', 'Ardit Krasniqi · S1 · Ndërprerë', 'Blerta Hoxha · K1',
+    ]));
+  });
+
+  it('hides the success message after a moment', async () => {
+    const dialog = await askToRemove(await renderAs('admin'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hiq' }));
+    expect(await screen.findByText('Pagesa u hoq.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByText('Pagesa u hoq.')).not.toBeInTheDocument(), { timeout: 3500 });
+  });
+
+  describe('filters', () => {
+    const list = [
+      { ...paid(1, 1, '100.00'), payment_date: '2027-01-05' },
+      { ...paid(2, 1, '200.00'), payment_date: '2026-12-20', method: 'card' },
+      { ...paid(3, 1, '400.00'), payment_date: '2026-12-03' },
+      { ...paid(4, 1, '800.00'), payment_date: '2026-04-03' },
+    ];
+    const open = async () => {
+      getPayments.mockResolvedValue(list);
+      useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } });
+      render(<QueryClientProvider client={new QueryClient()}><PaymentsPage /></QueryClientProvider>);
+      await screen.findAllByText('Ardit Krasniqi');
+    };
+
+    it('lists the months newest first', async () => {
+      await open();
+      expect([...screen.getByLabelText('Muaji').options].map((option) => option.text)).toEqual(['Çdo muaj', 'janar 2027', 'dhjetor 2026', 'prill 2026']);
+    });
+
+    it('filters by method and month, and the totals follow', async () => {
+      await open();
+      await userEvent.selectOptions(screen.getByLabelText('Muaji'), 'dhjetor 2026');
+      expect(summary()).toBe('Pagesat e shfaqura2Totali i pranuar600 MKD');
+      await userEvent.selectOptions(screen.getByLabelText('Mënyra'), 'Kartelë');
+      expect(summary()).toBe('Pagesat e shfaqura1Totali i pranuar200 MKD');
+      await userEvent.click(screen.getByRole('button', { name: 'Pastro filtrat' }));
+      expect(screen.getAllByRole('row').slice(1)).toHaveLength(4);
+    });
+
+    it('tells a search without results from an empty list', async () => {
+      await open();
+      await userEvent.type(screen.getByPlaceholderText('Kërko nxënësin ose mënyrën'), 'zzz');
+      expect(screen.getByText('Nuk u gjetën pagesa')).toBeInTheDocument();
+    });
+
+    it('shows them only on the payments tab', async () => {
+      await open();
+      await userEvent.click(screen.getByRole('button', { name: 'Borxhet' }));
+      expect(screen.queryByLabelText('Muaji')).not.toBeInTheDocument();
+    });
   });
 
   it('names every value for the phone cards', async () => {
