@@ -28,6 +28,9 @@ export const updateApplication = async (id, payload) =>
 export const acceptApplication = async (id, payload) =>
   (await apiClient.post(`/applications/${id}/accept`, payload)).data.data;
 
+export const rejectApplication = async (id) =>
+  apiClient.post(`/applications/${id}/reject`);
+
 export const removeApplication = async (id) =>
   apiClient.delete(`/applications/${id}`);
 

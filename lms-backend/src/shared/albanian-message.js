@@ -54,6 +54,7 @@ const messages = {
   'Child removed.': 'Fëmija u hoq.', 'Child linked to parent.': 'Fëmija u lidh me prindin.',
   'Child unlinked from parent.': 'Lidhja e fëmijës me prindin u hoq.',
   'Application submitted.': 'Aplikimi u dorëzua.',
+  'Application rejected.': 'Aplikimi u refuzua.',
   'Application accepted and student enrolled.': 'Aplikimi u pranua dhe nxënësi u regjistrua.',
   'No fields to update.': 'Nuk ka fusha për përditësim.',
   'Every selected subject must belong to the program branch.': 'Çdo lëndë e zgjedhur duhet t’i përkasë degës së programit.',
@@ -126,6 +127,7 @@ const messages = {
   'This group is assigned to a program and cannot be removed.': 'Ky grup i është caktuar një programi dhe nuk mund të hiqet.',
 
   'Only pending applications can be accepted.': 'Vetëm aplikimet në pritje mund të pranohen.',
+  'Only pending applications can be rejected.': 'Vetëm aplikimet në pritje mund të refuzohen.',
   'Only pending applications can be edited.': 'Vetëm aplikimet në pritje mund të ndryshohen.',
   'Only pending applications can be deleted.': 'Vetëm aplikimet në pritje mund të fshihen.',
   'Student already has an active enrollment in this group.': 'Nxënësi ka tashmë një regjistrim aktiv në këtë grup.',

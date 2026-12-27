@@ -44,6 +44,12 @@ class ApplicationRepository {
     await db.execute('DELETE FROM applications WHERE id = ?', [id]);
   }
 
+  /** False when the application was no longer pending. */
+  async markRejected(id) {
+    const [result] = await db.execute("UPDATE applications SET status = 'rejected' WHERE id = ? AND status = 'pending'", [id]);
+    return result.affectedRows > 0;
+  }
+
   async markAccepted(id) {
     await db.execute("UPDATE applications SET status = 'approved' WHERE id = ? AND status = 'pending'", [id]);
   }

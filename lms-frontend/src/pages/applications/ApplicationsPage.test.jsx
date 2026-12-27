@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationsPage from './ApplicationsPage.jsx';
-import { removeApplication } from '../../api/resourceApi.js';
+import { rejectApplication, removeApplication } from '../../api/resourceApi.js';
 import { useAuthStore } from '../../store/authStore.js';
 
 const application = (id, name, status, extra = {}) => ({
@@ -15,7 +15,7 @@ vi.mock('../../api/resourceApi.js', () => ({
     application(3, 'Elira', 'pending', { generation_number: 9, pack_id: 2, pack_name: 'Kimi', group_id: 2, group_name: 'Grupi B' }),
     application(4, 'Nora', 'rejected', { pack_id: null, pack_name: null, group_id: null, group_name: null }),
   ])),
-  acceptApplication: vi.fn(), removeApplication: vi.fn(), updateApplication: vi.fn(),
+  acceptApplication: vi.fn(), rejectApplication: vi.fn(() => Promise.resolve()), removeApplication: vi.fn(), updateApplication: vi.fn(),
 }));
 
 const row = async (name) => (await screen.findByText(`${name} Krasniqi`)).closest('tr');
@@ -28,12 +28,24 @@ describe('ApplicationsPage', () => {
     render(<QueryClientProvider client={new QueryClient()}><ApplicationsPage /></QueryClientProvider>);
   });
 
-  it('shows accept on a pending application and keeps edit and remove in the menu', async () => {
+  it('shows accept on a pending application and keeps edit, reject and remove in the menu', async () => {
     const line = await row('Ardit');
     await openMenu(line);
-    expect(menuItems()).toEqual(['Ndrysho', 'Hiq']);
+    expect(menuItems()).toEqual(['Ndrysho', 'Refuzo', 'Hiq']);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Hiq' }));
     expect(screen.getByRole('dialog', { name: 'Të hiqet aplikimi?' })).toBeInTheDocument();
+  });
+
+  it('asks before rejecting an application, then says it was rejected', async () => {
+    await openMenu(await row('Ardit'));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Refuzo' }));
+    const dialog = screen.getByRole('dialog', { name: 'Të refuzohet aplikimi?' });
+    expect(dialog).toHaveTextContent('Ardit Krasniqi');
+    expect(rejectApplication).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuzo' }));
+    expect(rejectApplication).toHaveBeenCalledWith(1);
+    expect(await screen.findByText('Aplikimi u refuzua.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('opens the accept form from the visible button', async () => {
