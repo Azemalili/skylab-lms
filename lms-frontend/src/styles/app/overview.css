@@ -1,5 +1,5 @@
 .app-shell {
-  .overview-page { display: grid; gap: 24px; padding-top: 28px; }
+  .overview-page { display: grid; gap: 24px; padding-top: 12px; }
 
   .overview-numbers { display: flex; align-items: center; padding: 18px 24px; border: 1px solid var(--hair-2); border-radius: 14px; }
   .overview-numbers article { display: flex; align-self: stretch; flex-direction: column; padding-right: 28px; }
@@ -42,7 +42,7 @@
 
 @media (max-width: 640px) {
   .app-shell {
-    .overview-page { gap: 16px; padding-top: 16px; }
+    .overview-page { gap: 16px; padding-top: 0; }
     .overview-numbers { display: grid; gap: 0; padding: 4px 16px 16px; }
     .overview-numbers article { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 12px 0; border-bottom: 1px solid var(--hair); }
     .overview-numbers article + article { padding-left: 0; border-left: 0; }

@@ -54,7 +54,7 @@ export default function TeachersPage() {
   const canAssign = ['admin', 'head_of_education'].includes(context.role);
   return (
     <>
-      <PageHeading eyebrow="Ekipi mësimor" title="Mësimdhënësit" description="Shikoni mësimdhënësit dhe menaxhoni caktimet e tyre në grupe dhe lëndë." />
+      <PageHeading title="Mësimdhënësit" />
       <section className="panel">
         <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko mësimdhënësit" /></label><span className="result-count">{rows.length} mësimdhënës</span></div>
         {query.isLoading ? <div className="state-box"><Spinner /></div> : query.isError ? <div className="state-box error">{getApiError(query.error)}</div> : <div className="table-wrap"><table className="as-cards">

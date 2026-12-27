@@ -26,7 +26,7 @@ export default function StudentPortalPage() {
   return (
     <>
       <div className="portal-hero student">
-        <div><span className="eyebrow light">Rrugëtimi im në SkyLab</span><h1>Përshëndetje, {profile.first_name}</h1><p>Gjithçka për grupet, përparimin dhe vijueshmërinë tuaj në një vend.</p></div>
+        <div><h1>Përshëndetje, {profile.first_name}</h1></div>
         <span className="portal-avatar">{profile.first_name.charAt(0)}{profile.last_name.charAt(0)}</span>
       </div>
       <div className="portal-stats">

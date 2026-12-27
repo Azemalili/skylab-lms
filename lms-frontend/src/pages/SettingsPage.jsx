@@ -56,7 +56,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Llogaria" title="Cilësimet" description="Menaxhoni të dhënat personale dhe sigurinë e llogarisë." />
+      <PageHeading title="Cilësimet" />
 
       <div className="settings-layout">
         <section className="settings-hero">

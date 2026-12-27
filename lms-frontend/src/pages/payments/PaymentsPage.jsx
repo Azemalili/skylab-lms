@@ -32,7 +32,7 @@ export default function PaymentsPage() {
   const received = rows.reduce((sum, row) => sum + Number(row.amount), 0);
   const done = () => { setShowForm(false); setToast('Pagesa u regjistrua.'); queryClient.invalidateQueries({ queryKey: ['payments', locationId] }); };
   return <>
-    <PageHeading eyebrow="Regjistrimet financiare" title="Pagesat" description="Regjistroni dhe shqyrtoni pagesat për regjistrimet aktive të nxënësve.">{canWrite && <button className="primary-button" onClick={() => setShowForm(true)}>+ Regjistro pagesën</button>}</PageHeading>
+    <PageHeading title="Pagesat">{canWrite && <button className="primary-button" onClick={() => setShowForm(true)}>+ Regjistro pagesën</button>}</PageHeading>
     {toast && <div className="toast">{toast}</div>}
     <div className="payment-summary"><span><small>Pagesat e shfaqura</small><strong>{rows.length}</strong></span><span><small>Totali i pranuar</small><strong>{received.toLocaleString()} MKD</strong></span></div>
     <section className="panel"><div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko nxënësin ose mënyrën" /></label></div>{payments.isLoading ? <div className="state-box"><Spinner /></div> : payments.isError ? <div className="state-box error">{getApiError(payments.error)}</div> : <div className="table-wrap"><table className="as-cards">
