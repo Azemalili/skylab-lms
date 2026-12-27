@@ -2,20 +2,27 @@
 const db = require('../config/database');
 
 class SubjectModel {
+  async tutors(id) {
+    const [rows] = await db.execute(
+      `SELECT DISTINCT u.id, u.name, u.email, COALESCE(u.name, u.email) AS sort_name
+       FROM subject_tutors st
+       JOIN subjects s ON s.id = st.subject_id
+       JOIN users u ON u.id = st.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+       JOIN user_roles ur ON ur.user_id = u.id AND ur.location_id = s.location_id
+       JOIN roles r ON r.id = ur.role_id AND r.name = 'teacher'
+       WHERE st.subject_id = ?
+       ORDER BY sort_name`, [id]
+    );
+    return rows.map(({ id, name, email }) => ({ id, name, email }));
+  }
+
   async findAll(locationId = null) {
     const sql = locationId
       ? 'SELECT * FROM subjects WHERE location_id = ? ORDER BY name ASC'
       : 'SELECT * FROM subjects ORDER BY name ASC';
     const [rows] = await db.query(sql, locationId ? [locationId] : []);
     for (const subject of rows) {
-      const [tutors] = await db.execute(
-        `SELECT u.id, u.name, u.email
-         FROM subject_tutors st JOIN users u ON u.id = st.user_id
-         WHERE st.subject_id = ? AND u.deleted_at IS NULL
-         ORDER BY COALESCE(u.name, u.email)`,
-        [subject.id]
-      );
-      subject.tutors = tutors;
+      subject.tutors = await this.tutors(subject.id);
     }
     return rows;
   }
@@ -24,14 +31,7 @@ class SubjectModel {
     const [rows] = await db.execute('SELECT * FROM subjects WHERE id = ?', [id]);
     const subject = rows[0] || null;
     if (subject) {
-      const [tutors] = await db.execute(
-        `SELECT u.id, u.name, u.email
-         FROM subject_tutors st JOIN users u ON u.id = st.user_id
-         WHERE st.subject_id = ? AND u.deleted_at IS NULL
-         ORDER BY COALESCE(u.name, u.email)`,
-        [id]
-      );
-      subject.tutors = tutors;
+      subject.tutors = await this.tutors(subject.id);
     }
     return subject;
   }

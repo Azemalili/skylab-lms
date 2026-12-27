@@ -11,6 +11,15 @@ class SubjectController {
     }
   }
 
+  async changeTutor(req, res, next) {
+    try {
+      const data = await service.changeTutor(req.params.id, req.body);
+      return response.success(res, data, 'Subject tutors updated.');
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateTutors(req, res, next) {
     try {
       const data = await service.updateTutors(req.params.id, req.body);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { logout } from '../../api/authApi.js';
@@ -11,9 +11,6 @@ const MENU_HIDDEN_KEY = 'skylab-menu-hidden';
 
 export default function AppShell() {
   const [menuHidden, setMenuHidden] = useState(() => localStorage.getItem(MENU_HIDDEN_KEY) === '1');
-  const hideButton = useRef(null);
-  const openButton = useRef(null);
-  const focusAfterToggle = useRef(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, activeContext, clearSession } = useAuthStore();
   const navigate = useNavigate();
@@ -25,17 +22,11 @@ export default function AppShell() {
     },
   });
 
-  useEffect(() => {
-    if (!focusAfterToggle.current) return;
-    focusAfterToggle.current = false;
-    (menuHidden ? openButton : hideButton).current?.focus();
-  }, [menuHidden]);
-
   if (!activeContext) return <Navigate to="/choose-context" replace />;
 
   // On a computer. Tablets and phones open the menu from the bottom menu instead.
+  const toggleLabel = menuHidden ? 'Hap menynë' : 'Fshih menynë';
   const toggleMenu = () => {
-    focusAfterToggle.current = true; // The button that was clicked disappears.
     localStorage.setItem(MENU_HIDDEN_KEY, menuHidden ? '0' : '1');
     setMenuHidden(!menuHidden);
   };
@@ -50,19 +41,13 @@ export default function AppShell() {
 
   return (
     <div className={`app-shell ${menuHidden ? 'menu-hidden' : ''}`}>
-      {menuHidden && (
-        <button ref={openButton} type="button" className="menu-toggle menu-open" aria-label="Hap menynë" title="Hap menynë" onClick={toggleMenu}>
-          <NavigationIcon name="sidebar" />
-        </button>
-      )}
       <aside className={`sidebar ${mobileOpen ? 'is-open' : ''}`}>
         <div className="sidebar-brand">
           <Logo official />
-          {!menuHidden && (
-            <button ref={hideButton} type="button" className="menu-toggle" aria-label="Fshih menynë" title="Fshih menynë" onClick={toggleMenu}>
-              <NavigationIcon name="sidebar" />
-            </button>
-          )}
+          <button type="button" className="menu-toggle" aria-label={toggleLabel} title={toggleLabel}
+            aria-expanded={!menuHidden} onClick={toggleMenu}>
+            <NavigationIcon name="sidebar" />
+          </button>
         </div>
         <nav className="sidebar-nav" aria-label="Navigimi kryesor">
           <p className="nav-label">Hapësira e punës</p>
@@ -71,6 +56,7 @@ export default function AppShell() {
               key={item.path}
               to={item.path}
               title={item.label}
+              aria-label={item.label}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             >
