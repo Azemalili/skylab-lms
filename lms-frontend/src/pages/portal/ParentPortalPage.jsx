@@ -29,6 +29,18 @@ export default function ParentPortalPage() {
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
   });
+  useEffect(() => {
+    if (!query.data?.time_zone) return;
+    const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: query.data.time_zone });
+    let day = calendar.format(new Date());
+    const timer = window.setInterval(() => {
+      const current = calendar.format(new Date());
+      if (current === day) return;
+      day = current;
+      queryClient.invalidateQueries({ queryKey: ['parent-portal', context.location_id] });
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [queryClient, context.location_id, query.data?.time_zone]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['parent-portal', context.location_id] });
   useEffect(() => {
     if (!token || !context?.location_id) return undefined;

@@ -101,16 +101,36 @@ const assert = (condition, message) => {
       unchanged.name === 'Flow group' && unchanged.schedule === 'Monday 17:00',
       'existing generation remains an immutable snapshot'
     );
+    const custom = {
+      location_id: teacher.location_id, name: 'Custom ' + suffix,
+      number: Number(String(suffix).slice(-8)) + 1, start_date: '2027-09-01',
+      program_ids: [created.pack],
+      groups: [{ pack_id: created.pack, template_group_id: template.insertId,
+        name: 'Custom group', schedule: 'Tuesday 15:00', max_students: 8,
+        subjects: [{ subject_id: created.subject, tutor_user_id: Number(teacher.id) }] }],
+    };
+    await require('node:assert/strict').rejects(generationService.create({
+      ...custom, groups: [{ ...custom.groups[0], subjects: [{ subject_id: created.subject, tutor_user_id: 999999999 }] }],
+    }), { statusCode: 422 });
+    created.custom = (await generationService.create(custom)).id;
+    const [[saved]] = await db.execute(
+      'SELECT g.name,g.schedule,g.max_students,t.user_id FROM `groups` g JOIN teacher_groups t ON t.group_id=g.id WHERE g.gjenerata_id=?',
+      [created.custom]
+    );
+    assert(saved.name === 'Custom group' && saved.schedule === 'Tuesday 15:00' &&
+      saved.max_students === 8 && saved.user_id === teacher.id, 'custom group and teacher saved');
+    const [[source]] = await db.execute('SELECT name FROM program_group_templates WHERE id=?', [template.insertId]);
+    assert(source.name === 'Changed later', 'customization leaves the program unchanged');
     console.log('PASS: subject tutors -> group setup -> generation snapshot -> enrollment constraint');
   } finally {
-    if (created.generation) {
+    for (const generation of [created.generation, created.custom].filter(Boolean)) {
       await db.execute(
         'DELETE FROM teacher_groups WHERE group_id IN (SELECT id FROM `groups` WHERE gjenerata_id = ?)',
-        [created.generation]
+        [generation]
       );
-      await db.execute('DELETE FROM `groups` WHERE gjenerata_id = ?', [created.generation]);
-      await db.execute('DELETE FROM generation_programs WHERE gjenerata_id = ?', [created.generation]);
-      await db.execute('DELETE FROM gjenerata WHERE id = ?', [created.generation]);
+      await db.execute('DELETE FROM `groups` WHERE gjenerata_id = ?', [generation]);
+      await db.execute('DELETE FROM generation_programs WHERE gjenerata_id = ?', [generation]);
+      await db.execute('DELETE FROM gjenerata WHERE id = ?', [generation]);
     }
     if (created.pack) {
       await db.execute('DELETE FROM program_group_templates WHERE pack_id = ?', [created.pack]);

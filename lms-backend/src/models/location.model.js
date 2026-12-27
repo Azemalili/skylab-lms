@@ -15,10 +15,10 @@ class LocationModel {
     return rows[0] || null;
   }
 
-  async create(name, address, phone, isActive) {
+  async create(name, address, phone, isActive, timeZone) {
     const [result] = await db.execute(
-      'INSERT INTO locations (name, address, phone, is_active) VALUES (?, ?, ?, ?)',
-      [name, address, phone, isActive]
+      'INSERT INTO locations (name, address, phone, is_active, time_zone) VALUES (?, ?, ?, ?, COALESCE(?, DEFAULT(time_zone)))',
+      [name, address, phone, isActive, timeZone ?? null]
     );
     await db.execute(
       `INSERT INTO soft_skill_categories (location_id, name, description, is_active)
@@ -28,10 +28,10 @@ class LocationModel {
     return result.insertId;
   }
 
-  async updateById(id, name, address, phone, isActive) {
+  async updateById(id, name, address, phone, isActive, timeZone) {
     const [result] = await db.execute(
-      'UPDATE locations SET name=?, address=?, phone=?, is_active=? WHERE id=?',
-      [name, address, phone, isActive, id]
+      'UPDATE locations SET name=?, address=?, phone=?, is_active=?, time_zone=COALESCE(?, time_zone) WHERE id=?',
+      [name, address, phone, isActive, timeZone ?? null, id]
     );
     return result;
   }

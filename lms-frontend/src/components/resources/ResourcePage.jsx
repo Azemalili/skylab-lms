@@ -6,6 +6,8 @@ import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../common/Modal.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Spinner from '../common/Spinner.jsx';
+import GenerationWizard from './GenerationWizard.jsx';
+import GenerationRoster from './GenerationRoster.jsx';
 import RowActions from '../common/RowActions.jsx';
 import PageHeading from '../layout/PageHeading.jsx';
 import ResourceForm from './ResourceForm.jsx';
@@ -37,6 +39,8 @@ export default function ResourcePage({ config }) {
   const [toast, setToast] = useState('');
   const context = useAuthStore((state) => state.activeContext);
   const locationId = context?.location_id;
+  const isGeneration = config.endpoint === '/generation';
+  const [generationFilter, setGenerationFilter] = useState(null);
   const queryClient = useQueryClient();
   const canWrite = config.writeRoles.includes(context?.role);
   const canDelete = config.allowDelete !== false &&
@@ -86,7 +90,14 @@ export default function ResourcePage({ config }) {
       editing
         ? updateResource(config.endpoint, editing.id, payload)
         : createResource(config.endpoint, payload),
-    onSuccess: () => finish(editing ? `${config.singular} u përditësua.` : `${config.singular} u krijua.`),
+    onSuccess: () => {
+      if (isGeneration && !editing) {
+        queryClient.invalidateQueries({ queryKey: ['/groups', locationId] });
+        setGenerationFilter(null);
+        setSearch('');
+      }
+      finish(editing ? `${config.singular} u përditësua.` : `${config.singular} u krijua.`);
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: () => deleteResource(config.endpoint, deleting.id),
@@ -135,6 +146,16 @@ export default function ResourcePage({ config }) {
     },
   });
 
+  const generations = useMemo(() => {
+    if (!isGeneration) return [];
+    return [...(listQuery.data || [])].sort((a, b) =>
+      String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')) || b.id - a.id
+    );
+  }, [isGeneration, listQuery.data]);
+  const selection = generationFilter?.locationId === locationId ? generationFilter.id : null;
+  const generationId = selection === 'all' || generations.some(row => String(row.id) === selection)
+    ? selection : String(generations[0]?.id ?? '');
+
   const rows = useMemo(() => {
     const term = search.toLowerCase();
     return (listQuery.data || []).filter((row) =>
@@ -156,19 +177,26 @@ export default function ResourcePage({ config }) {
   return (
     <>
       <PageHeading eyebrow={config.eyebrow} title={config.title} description={config.description}>
-        {canWrite && <button className="primary-button" onClick={openCreate}>+ Add {config.singular.toLowerCase()}</button>}
+        {canWrite && <button className="primary-button" onClick={openCreate}>{isGeneration ? '+ Krijo gjeneratë' : `+ Add ${config.singular.toLowerCase()}`}</button>}
       </PageHeading>
       {toast && <div className="toast">{toast}</div>}
+      {isGeneration && generations.length > 0 ? (
+        <GenerationRoster key={locationId} generations={generations} generationId={generationId}
+          locationId={locationId} onGeneration={id => setGenerationFilter({ locationId, id })}
+          onEdit={canWrite ? openEdit : null} onDelete={canDelete ? openDelete : null} />
+      ) : (
       <section className="panel">
-        <div className="table-toolbar">
+        {!isGeneration && <div className="table-toolbar">
           <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${config.title.toLowerCase()}`} /></label>
           {canArchive && <div className="archive-tabs"><button type="button" className={!showArchived ? 'active' : ''} onClick={() => setShowArchived(false)}>Aktuale</button><button type="button" className={showArchived ? 'active' : ''} onClick={() => setShowArchived(true)}>Arkivo</button></div>}
-          <span className="result-count">{rows.length} regjistrime</span>
-        </div>
+          <span className="result-count">{rows.length} {rows.length === 1 ? 'regjistrim' : 'regjistrime'}</span>
+        </div>}
         {listQuery.isLoading ? (
           <div className="state-box"><Spinner /><p>Duke ngarkuar {config.title.toLowerCase()}…</p></div>
         ) : listQuery.isError ? (
           <div className="state-box error"><strong>Nuk mund të ngarkoheshin {config.title.toLowerCase()}</strong><p>{getApiError(listQuery.error)}</p><button onClick={() => listQuery.refetch()}>Provo përsëri</button></div>
+        ) : isGeneration ? (
+          <div className="state-box">Ende nuk ka gjenerata për këtë degë.</div>
         ) : (
           <div className="table-wrap">
             <table className={config.columns.length > 5 ? 'as-cards dense' : 'as-cards'}>
@@ -198,10 +226,13 @@ export default function ResourcePage({ config }) {
           </div>
         )}
       </section>
+      )}
 
       {showForm && (
-        <Modal title={`${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={config.customForm === 'group-template'} side>
-          {config.customForm === 'group-template' ? <GroupTemplateForm
+        <Modal title={isGeneration && !editing ? 'Krijo gjeneratë' : `${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={isGeneration || config.customForm === 'group-template'} side>
+          {isGeneration && !editing ? <GenerationWizard key={locationId} locationId={locationId}
+            mutation={saveMutation} onClose={() => setShowForm(false)} />
+            : config.customForm === 'group-template' ? <GroupTemplateForm
             record={editing}
             locationId={locationId}
             mutation={saveMutation}

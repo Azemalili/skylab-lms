@@ -23,8 +23,7 @@ export const resourceConfigs = {
     references: [{ key: 'subjects', endpoint: '/subjects', label: (row) => row.name }],
   },
   generations: {
-    endpoint: '/generation', title: 'Gjeneratat', singular: 'Gjenerata', eyebrow: 'Periudhat akademike',
-    description: 'Krijoni gjenerata nga programet e konfiguruara. Grupet, oraret, lëndët dhe mësimdhënësit kopjohen si një pasqyrë e çastit.',
+    endpoint: '/generation', title: 'Gjeneratat', singular: 'Gjenerata',
     searchKeys: ['name', 'number', 'start_date', 'end_date'], writeRoles: ['administrator', 'admin', 'head_of_education'],
     displayName: (row) => row.name,
     columns: [

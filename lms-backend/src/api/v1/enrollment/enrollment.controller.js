@@ -24,7 +24,7 @@ class EnrollmentController {
   async store(req, res, next) {
     try {
       const result = await service.create(req.body);
-      return response.success(res, { id: result.id }, result.message, 201);
+      return response.success(res, { id: result.id }, result.message, result.created ? 201 : 200);
     } catch (error) {
       next(error);
     }
@@ -33,7 +33,7 @@ class EnrollmentController {
   async update(req, res, next) {
     try {
       const result = await service.update(req.params.id, req.body);
-      return response.success(res, null, result.message);
+      return response.success(res, { id: result.id ?? Number(req.params.id) }, result.message, result.created ? 201 : 200);
     } catch (error) {
       next(error);
     }
