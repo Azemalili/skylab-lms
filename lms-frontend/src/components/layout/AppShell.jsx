@@ -21,6 +21,11 @@ export default function AppShell() {
 
   if (!activeContext) return <Navigate to="/choose-context" replace />;
 
+  const go = (path) => (event) => {
+    event.currentTarget.blur(); // Focus keeps the account menu open.
+    setMobileOpen(false);
+    navigate(path);
+  };
   const items = navigation.filter((item) =>
     item.roles.includes(activeContext.role)
   );
@@ -28,7 +33,7 @@ export default function AppShell() {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileOpen ? 'is-open' : ''}`}>
-        <div className="sidebar-brand"><Logo official onDark /></div>
+        <div className="sidebar-brand"><Logo official /></div>
         <nav className="sidebar-nav" aria-label="Navigimi kryesor">
           <p className="nav-label">Hapësira e punës</p>
           {items.map((item) => (
@@ -50,35 +55,43 @@ export default function AppShell() {
               <strong>{user?.name || user?.email?.split('@')[0]}</strong>
               <span>{user?.email}</span>
             </div>
-            <button onClick={() => navigate('/settings')}>
-              <span aria-hidden="true">⚙</span> Settings
+            <button onClick={go('/settings')}>
+              <NavigationIcon name="settings" /> Settings
             </button>
-            <button onClick={() => navigate('/choose-context')}>
-              <span aria-hidden="true">⇄</span> Switch workspace
+            <button onClick={go('/choose-context')}>
+              <NavigationIcon name="switch" /> Switch workspace
             </button>
             <button className="account-signout" onClick={() => logoutMutation.mutate()} disabled={logoutMutation.isPending}>
-              <span aria-hidden="true">↗</span> {logoutMutation.isPending ? 'Duke dalë…' : 'Dil'}
+              <NavigationIcon name="signout" /> {logoutMutation.isPending ? 'Duke dalë…' : 'Dil'}
             </button>
           </div>
-          <div className="account-trigger" aria-label="Menyja e llogarisë">
+          <button type="button" className="account-trigger" aria-label="Menyja e llogarisë">
             <span className="sidebar-avatar">{user?.email?.charAt(0).toUpperCase()}</span>
             <span className="account-copy nav-text">
               <strong>{user?.name || user?.email?.split('@')[0]}</strong>
               <small>{roleLabels[activeContext.role]}</small>
             </span>
             <span className="account-chevron nav-text" aria-hidden="true">⌃</span>
-          </div>
+          </button>
         </div>
       </aside>
 
       {mobileOpen && <button className="sidebar-backdrop" aria-label="Mbyll menynë" onClick={() => setMobileOpen(false)} />}
 
       <div className="app-main">
-        <header className="topbar">
-          <button className="menu-button" onClick={() => setMobileOpen(true)} aria-label="Hap menynë">☰</button>
-        </header>
         <main className="page"><Outlet /></main>
       </div>
+
+      <nav className="bottom-menu" aria-label="Navigimi i shpejtë">
+        {items.slice(0, 5).map((item, index) => (
+          <NavLink key={item.path} to={item.path} className={({ isActive }) => `bottom-item ${isActive ? 'active' : ''} ${index > 2 ? 'tablet-only' : ''}`}>
+            <NavigationIcon name={item.icon} /><span>{item.label}</span>
+          </NavLink>
+        ))}
+        <button type="button" className="bottom-item" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
+          <NavigationIcon name="more" /><span>Më shumë</span>
+        </button>
+      </nav>
     </div>
   );
 }

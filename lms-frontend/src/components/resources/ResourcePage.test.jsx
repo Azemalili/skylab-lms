@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResourcePage from './ResourcePage.jsx';
@@ -37,12 +38,14 @@ describe('ResourcePage destructive permissions', () => {
   it('allows a head of education to edit but not remove', async () => {
     renderPage();
     expect(await screen.findByText('Ndrysho')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Më shumë veprime/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Hiq')).not.toBeInTheDocument();
   });
 
   it('allows a branch admin to remove', async () => {
     useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } });
     renderPage();
-    expect(await screen.findByText('Hiq')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Më shumë veprime/ }));
+    expect(screen.getByText('Hiq')).toBeInTheDocument();
   });
 });

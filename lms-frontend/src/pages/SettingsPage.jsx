@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { changePassword, updateProfile } from '../api/authApi.js';
 import { getApiError } from '../api/apiClient.js';
 import { roleLabels } from '../config/navigation.js';
+import PageHeading from '../components/layout/PageHeading.jsx';
 import { useAuthStore } from '../store/authStore.js';
 
 const splitName = (name = '') => {
@@ -55,13 +56,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">Llogaria</span>
-          <h1>Cilësimet</h1>
-          <p>Menaxhoni të dhënat personale dhe sigurinë e llogarisë.</p>
-        </div>
-      </div>
+      <PageHeading eyebrow="Llogaria" title="Cilësimet" description="Menaxhoni të dhënat personale dhe sigurinë e llogarisë." />
 
       <div className="settings-layout">
         <section className="settings-hero">

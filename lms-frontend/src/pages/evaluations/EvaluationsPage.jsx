@@ -5,6 +5,7 @@ import { listResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../../components/common/Modal.jsx';
+import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 
 function EvaluateForm({ type, items, enrollments, onDone, onClose }) {
@@ -41,11 +42,11 @@ export default function EvaluationsPage() {
   const canEvaluate = ['teacher', 'head_of_education', 'admin'].includes(context.role);
   const done = (message) => { setDialog(null); setToast(message); queryClient.invalidateQueries({ queryKey: [tab === 'core' ? 'core-values' : 'soft-skills', locationId] }); };
   return <>
-    <div className="page-heading"><div><span className="eyebrow">Zhvillimi i nxënësit</span><h1>Vlerësimet</h1><p>Përcaktoni dhe vlerësoni vlerat themelore dhe aftësitë e buta që zhvillojnë nxënësit.</p></div><div className="heading-actions">{canDefine && <button className="secondary-button" onClick={() => setDialog('definition')}>+ Shto përkufizim</button>}{canEvaluate && <button className="primary-button" onClick={() => setDialog('evaluate')}>Vlerësim i ri</button>}</div></div>
+    <PageHeading eyebrow="Zhvillimi i nxënësit" title="Vlerësimet" description="Përcaktoni dhe vlerësoni vlerat themelore dhe aftësitë e buta që zhvillojnë nxënësit.">{canDefine && <button className="secondary-button" onClick={() => setDialog('definition')}>+ Shto përkufizim</button>}{canEvaluate && <button className="primary-button" onClick={() => setDialog('evaluate')}>Vlerësim i ri</button>}</PageHeading>
     {toast && <div className="toast">{toast}</div>}
     <div className="tab-list"><button className={tab === 'core' ? 'active' : ''} onClick={() => setTab('core')}>Core values</button><button className={tab === 'soft' ? 'active' : ''} onClick={() => setTab('soft')}>Soft skills</button></div>
     <section className="panel">{query.isLoading ? <div className="state-box"><Spinner /></div> : query.isError ? <div className="state-box error">{getApiError(query.error)}</div> : <div className="definition-grid">{(query.data || []).map((row) => <article key={row.id}><span className="definition-icon">{tab === 'core' ? 'C' : 'S'}</span><div><strong>{row.name}</strong><p>{row.description || 'Nuk është dhënë përshkrim.'}</p>{row.subject_name && <small>{row.subject_name} · {row.pack_name} · Level {row.level}</small>}</div></article>)}{(query.data || []).length === 0 && <div className="state-box"><strong>Ende nuk ka përkufizime</strong><p>Udhëheqësi i arsimit mund të shtojë të parin.</p></div>}</div>}</section>
-    {dialog === 'evaluate' && <Modal title={`Evaluate ${tab === 'core' ? 'a core value' : 'a soft skill'}`} onClose={() => setDialog(null)}><EvaluateForm type={tab} items={query.data || []} enrollments={enrollments.data || []} onDone={() => done('Evaluation saved.')} onClose={() => setDialog(null)} /></Modal>}
-    {dialog === 'definition' && <Modal title={`Add ${tab === 'core' ? 'core value' : 'soft skill'}`} onClose={() => setDialog(null)}><DefinitionForm type={tab} locationId={locationId} subjects={subjects.data || []} programs={programs.data || []} onDone={() => done('Definition created.')} onClose={() => setDialog(null)} /></Modal>}
+    {dialog === 'evaluate' && <Modal side title={`Evaluate ${tab === 'core' ? 'a core value' : 'a soft skill'}`} onClose={() => setDialog(null)}><EvaluateForm type={tab} items={query.data || []} enrollments={enrollments.data || []} onDone={() => done('Evaluation saved.')} onClose={() => setDialog(null)} /></Modal>}
+    {dialog === 'definition' && <Modal side title={`Add ${tab === 'core' ? 'core value' : 'soft skill'}`} onClose={() => setDialog(null)}><DefinitionForm type={tab} locationId={locationId} subjects={subjects.data || []} programs={programs.data || []} onDone={() => done('Definition created.')} onClose={() => setDialog(null)} /></Modal>}
   </>;
 }

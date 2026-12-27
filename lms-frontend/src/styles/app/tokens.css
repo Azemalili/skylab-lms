@@ -1,0 +1,46 @@
+.app-shell {
+  --night: #072e72;
+  --night-hover: #0a3a8c;
+  --day: #05b5e5;
+  --day-soft: #eef9fd;
+  --ink: #0e1b33;
+  --ink-2: #5a6782;
+  --ink-off: #9aa4b8;
+  --well: #f6f8fb;
+  --hair: #eceff4;
+  --hair-2: #dce2eb;
+  --line-input: #7e8ca6;
+  --hover: #f3f6fa;
+  --err: #a8201a;
+
+  --ok-bg: #e4f4ea; --ok-ink: #0e6b3b;
+  --info-bg: #e5f1fb; --info-ink: #0b568a;
+  --wait-bg: #fcf0da; --wait-ink: #8a5300;
+  --err-bg: #fce8e6; --err-ink: #a8201a;
+  --mute-bg: #eef1f5; --mute-ink: #46536b;
+
+  --menu-width: 240px;
+  --gutter: 36px;
+  --content: 1180px;
+  --shadow-menu: 0 10px 28px rgba(7, 46, 114, .14);
+
+  /* Names index.css already uses, pointed at the new values. */
+  --navy: var(--night);
+  --blue: var(--day);
+  --line: var(--hair-2);
+  --muted: var(--ink-2);
+  --text: var(--ink);
+  --font-brand: "Montserrat Variable", "Montserrat", "Avenir Next", Futura, ui-sans-serif, system-ui, sans-serif;
+
+  color: var(--ink);
+  background: #fff;
+  font-family: var(--font-brand);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1280px) { .app-shell { --menu-width: 220px; --gutter: 28px; } }
+@media (max-width: 1024px) { .app-shell { --gutter: 24px; } }
+@media (max-width: 640px) { .app-shell { --gutter: 16px; } }
+
+.app-shell :focus-visible { outline: 2px solid var(--night); outline-offset: 2px; }

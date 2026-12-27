@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAttendance, getAttendanceSetup, saveAttendance } from '../../api/attendanceApi.js';
 import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
+import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 
 const today = new Date().toISOString().slice(0, 10);
@@ -55,7 +56,7 @@ export default function AttendancePage() {
   });
   return (
     <>
-      <div className="page-heading"><div><span className="eyebrow">Klasa ditore</span><h1>Vijueshmëria</h1><p>Zgjidhni grupin, lëndën dhe datën për të regjistruar vijueshmërinë.</p></div></div>
+      <PageHeading eyebrow="Klasa ditore" title="Vijueshmëria" description="Zgjidhni grupin, lëndën dhe datën për të regjistruar vijueshmërinë." />
       {message && <div className="toast">{message}</div>}
       <section className="panel attendance-panel">
         <div className="filter-grid">

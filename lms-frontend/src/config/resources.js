@@ -50,6 +50,7 @@ export const resourceConfigs = {
       {
         key: 'tutors',
         label: 'Mësimdhënësit e kualifikuar',
+        wrap: true,
         render: (row) => (row.tutors || [])
           .map((tutor) => tutor.name || tutor.email)
           .join(', ') || 'Nuk ka mësimdhënës të caktuar',
@@ -70,10 +71,10 @@ export const resourceConfigs = {
     ],
     displayName: (row) => row.name,
     columns: [
-      { key: 'name', label: 'Grupi' }, { key: 'schedule', label: 'Orari' },
+      { key: 'name', label: 'Grupi' }, { key: 'schedule', label: 'Orari', wrap: true },
       { key: 'max_students', label: 'Kapaciteti' }, { key: 'is_active', label: 'Statusi', type: 'boolean' },
       { key: 'active_period', label: 'Periudha aktive', render: (row) => row.active_from_month && row.active_to_month ? `${row.active_from_month} – ${row.active_to_month}` : 'Nuk është caktuar' },
-      { key: 'subjects', label: 'Lëndët', render: (row) => (row.subjects || []).map((item) => item.subject_name).join(', ') || 'Asnjë' },
+      { key: 'subjects', label: 'Lëndët', wrap: true, render: (row) => (row.subjects || []).map((item) => item.subject_name).join(', ') || 'Asnjë' },
       { key: 'pack_name', label: 'Programi', render: (row) => row.pack_name || 'Nuk është caktuar' },
     ],
     fields: [

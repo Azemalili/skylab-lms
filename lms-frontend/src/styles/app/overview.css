@@ -1,0 +1,18 @@
+.stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; margin-bottom: 28px; border: 1px solid var(--hair-2); border-radius: 12px; }
+.stat-strip article { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px 16px; border-left: 1px solid var(--hair); }
+.stat-strip article:first-child { border-left: 0; }
+.stat-strip span { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 30px; }
+.stat-strip strong { font-size: 14px; }
+.stat-strip small { color: var(--ink-2); font-size: 13px; }
+
+.section-card { padding: 20px 24px 22px; border: 1px solid var(--hair-2); border-radius: 14px; }
+.section-card .eyebrow { color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.section-card h2 { margin: 4px 0 6px; font-size: 18px; font-weight: 600; line-height: 25px; }
+.section-card p { max-width: 720px; margin: 0; color: var(--ink-2); }
+
+@media (max-width: 1024px) {
+  .stat-strip { grid-template-columns: repeat(2, 1fr); }
+  .stat-strip article:nth-child(odd) { border-left: 0; }
+  .stat-strip article:nth-child(n + 3) { border-top: 1px solid var(--hair); }
+}
+@media (max-width: 640px) { .section-card { padding: 16px; border-radius: 12px; } }
