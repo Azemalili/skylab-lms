@@ -41,7 +41,7 @@ export default function ApplicationsPage() {
   const openAccept = (row) => { setAccepting(row); setAcceptForm({ base_amount: row.base_price ?? '', discount_amount: 0, discount_reason: '', scholarship: 0, enrolled_at: today() }); acceptMutation.reset(); };
 
   return <>
-    <PageHeading eyebrow="Pranimet" title="Aplikimet" description="Shikoni aplikimet dhe regjistroni nxënësit e pranuar." />
+    <PageHeading title="Aplikimet" />
     {toast && <div className="toast">{toast}</div>}
     <section className="panel"><ApplicationFilters filters={filters} options={filterOptions(all, filters, applicationFilters)} count={rows.length} onChange={(next) => setFilters(fitFilters(all, next, applicationFilters))} />
       {applications.isLoading ? <div className="state-box"><Spinner /></div> : applications.isError ? <div className="state-box error">{getApiError(applications.error)}</div> : <div className="table-wrap"><table className="as-cards dense">

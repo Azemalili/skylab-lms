@@ -185,7 +185,7 @@ export default function ResourcePage({ config, Charts }) {
 
   return (
     <>
-      <PageHeading eyebrow={config.eyebrow} title={config.title} description={config.description}>
+      <PageHeading title={config.title}>
         {canWrite && <button className="primary-button" onClick={openCreate}>{isGeneration ? '+ Krijo gjeneratë' : `+ Shto ${config.addName}`}</button>}
       </PageHeading>
       {toast && <div className="toast">{toast}</div>}

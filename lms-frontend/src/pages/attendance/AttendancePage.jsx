@@ -56,7 +56,7 @@ export default function AttendancePage() {
   });
   return (
     <>
-      <PageHeading eyebrow="Klasa ditore" title="Vijueshmëria" description="Zgjidhni grupin, lëndën dhe datën për të regjistruar vijueshmërinë." />
+      <PageHeading title="Vijueshmëria" />
       {message && <div className="toast">{message}</div>}
       <section className="panel attendance-panel">
         <div className="filter-grid">

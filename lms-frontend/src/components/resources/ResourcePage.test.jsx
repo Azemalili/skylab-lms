@@ -108,7 +108,7 @@ it('opens the newest creation even when its number is lower and allows older gen
   useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } });
   listResource.mockImplementation(endpoint => Promise.resolve({
     '/groups': [
-      { id: 3, gjenerata_id: 8, name: 'Grupi i ri', max_students: 12 },
+      { id: 3, gjenerata_id: 8, name: 'Grupi i ri', max_students: 12, schedule: 'Wednesday 16:00–17:30, Monday 09:00–10:30' },
       { id: 4, gjenerata_id: 7, name: 'Grupi i vjetër' },
     ],
     '/enrollments': [
@@ -130,6 +130,10 @@ it('opens the newest creation even when its number is lower and allows older gen
     expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
   }
   expect(screen.getByRole('button', { name: 'Joaktivë 0' })).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(screen.getByRole('button', { name: 'Orari' }));
+  expect(screen.getByRole('heading', { name: 'E hënë' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'E mërkurë' })).toBeVisible();
+  expect(screen.getByText('09:00–10:30')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Nxënësit 1' }));
   expect(screen.getByRole('cell', { name: 'Ana Test' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Grupet 1' }));
@@ -138,6 +142,7 @@ it('opens the newest creation even when its number is lower and allows older gen
   fireEvent.click(screen.getByRole('menuitemradio', { name: /Gjenerata 90/ }));
   expect(screen.queryByText('Ana Test')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Grupi i vjetër' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Orari' })).toBeDisabled();
   expect(screen.getByText('Ende nuk ka nxënës të regjistruar.')).toBeInTheDocument();
   fireEvent.click(filter);
   fireEvent.click(screen.getByRole('menuitemradio', { name: /Të gjitha gjeneratat/ }));

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listResource } from '../../api/resourceApi.js';
+import { dayNames, dayLabel, scheduleText } from '../../utils/labels.js';
 import RowActions from '../common/RowActions.jsx';
 import Spinner from '../common/Spinner.jsx';
 
@@ -36,6 +37,36 @@ export default function GenerationRoster(props) {
   return <Roster {...props} groups={groups.data} enrollments={enrollments.data} />;
 }
 
+function WeeklySchedule({ groups, generations, showGeneration }) {
+  const days = dayNames.map(dayLabel);
+  const slots = new Map([...days, 'Orar tjetër'].map(day => [day, []]));
+  for (const group of groups) {
+    const schedule = scheduleText(group.schedule).trim();
+    if (!schedule) continue;
+    for (const entry of schedule.split(/,\s*/)) {
+      const day = days.find(label => entry.startsWith(label + ' '));
+      const time = day ? entry.slice(day.length).trim() : entry;
+      slots.get(day || 'Orar tjetër').push({ group, time });
+    }
+  }
+  const names = new Map(generations.map(g => [String(g.id), title(g)]));
+  return <section className="generation-roster roster-grid" aria-label="Orari javor">
+    {[...slots].map(([day, items]) => items.length > 0 && (
+      <article className="panel roster-card" key={day}>
+        <header><h3>{day}</h3></header>
+        <ul>{items.sort((a,b) => a.time.localeCompare(b.time, 'sq', { numeric: true })).map(({group, time}, index) =>
+          <li key={index}>
+            <div><strong>{group.name}</strong>
+              <p>{[group.pack_name, showGeneration && names.get(String(group.gjenerata_id))].filter(Boolean).join(' · ')}</p>
+            </div>
+            <strong>{time}</strong>
+          </li>
+        )}</ul>
+      </article>
+    ))}
+  </section>;
+}
+
 function Roster({ generations, generationId, onGeneration, groups, enrollments, onEdit, onDelete }) {
   const [menu, setMenu] = useState(null);
   const open = menu === 'filters';
@@ -65,7 +96,7 @@ function Roster({ generations, generationId, onGeneration, groups, enrollments, 
       document.removeEventListener('keydown', escape);
     };
   }, [menu, picking]);
-  const [studentsView, setStudentsView] = useState(false);
+  const [view, setView] = useState('groups');
   const [filters, setFilters] = useState(defaults);
   const [search, setSearch] = useState('');
   const term = search.trim().toLowerCase();
@@ -116,7 +147,10 @@ function Roster({ generations, generationId, onGeneration, groups, enrollments, 
   const filtered = filters.status !== defaults.status || ['group', 'grant', 'level'].some(key => filters[key].length > 0);
   const visible = scoped.filter(g => byGroup.has(String(g.id)) || (!filtered && matchesGroup(g)));
   const currentTitle = generationId === 'all' ? 'Të gjitha gjeneratat' : title(selected[0]);
-  const showStudents = studentsView && byStudent.size > 0;
+  const scheduled = visible.filter(g => g.schedule?.trim());
+  const showStudents = view === 'students' && byStudent.size > 0;
+  const showSchedule = view === 'schedule' && scheduled.length > 0;
+  const showGroups = !showStudents && !showSchedule;
   function clear() { setFilters(defaults); setSearch(''); }
 
   return <>
@@ -166,8 +200,9 @@ function Roster({ generations, generationId, onGeneration, groups, enrollments, 
     </div>
     <div className="roster-nav">
       <nav className="tab-list" aria-label="Pamja e gjeneratës">
-        <button className={!showStudents ? 'active' : undefined} aria-pressed={!showStudents} onClick={() => setStudentsView(false)}>Grupet <b>{visible.length}</b></button>
-        <button className={showStudents ? 'active' : undefined} aria-pressed={showStudents} disabled={!byStudent.size} onClick={() => setStudentsView(true)}>Nxënësit <b>{byStudent.size}</b></button>
+        <button className={showGroups ? 'active' : undefined} aria-pressed={showGroups} onClick={() => setView('groups')}>Grupet <b>{visible.length}</b></button>
+        <button className={showStudents ? 'active' : undefined} aria-pressed={showStudents} disabled={!byStudent.size} onClick={() => setView('students')}>Nxënësit <b>{byStudent.size}</b></button>
+        <button className={showSchedule ? 'active' : undefined} aria-pressed={showSchedule} disabled={!scheduled.length} onClick={() => setView('schedule')}>Orari</button>
       </nav>
       <label className="search-box"><span aria-hidden="true" /><input aria-label="Kërko" type="search" placeholder="Grup, program ose nxënës" value={search} onChange={e => setSearch(e.target.value)} /></label>
       <button ref={trigger} aria-controls={open ? "roster-options" : undefined} className="filter-toggle" aria-label="Filtrat" title="Filtrat" aria-expanded={open}
@@ -198,7 +233,8 @@ function Roster({ generations, generationId, onGeneration, groups, enrollments, 
       </div>}
     </div>
     {!visible.length && <div className="state-box">{filtered || term ? 'Nuk u gjet asnjë rezultat.' : 'Kjo gjeneratë ende nuk ka grupe.'}</div>}
-    {showStudents ? <section className="generation-roster">
+    {showSchedule ? <WeeklySchedule groups={scheduled} generations={selected} showGeneration={generationId === 'all'} />
+      : showStudents ? <section className="generation-roster">
       <div className="panel table-wrap"><table className="as-cards">
         <thead><tr>{columns.map(col => <th key={col}>{col}</th>)}</tr></thead>
         <tbody>{[...byStudent].map(([id, entries]) => <tr key={id}><td data-label={columns[0]}>{name(entries[0])}</td>
