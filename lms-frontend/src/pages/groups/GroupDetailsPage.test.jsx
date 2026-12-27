@@ -42,13 +42,27 @@ describe('GroupDetailsPage', () => {
     expect(section('Lëndët dhe mësimdhënësit').getByText('Ilir Shala')).toBeInTheDocument();
   });
 
-  it('lists the students per generation and counts only active ones as places taken', async () => {
+  it('lists the registered students of every generation together', async () => {
+    const older = { ...group.generations[0], group_id: 8, name: 'Pranvera 2026', number: 12, students: [{ id: 3, first_name: 'Nora', last_name: 'Jashari', status: 'completed', enrolled_at: '2026-02-02' }] };
+    await renderPage({ ...group, generations: [group.generations[0], older] });
+    const students = section('Nxënësit e regjistruar');
+    expect(students.getByText('3 regjistrime')).toBeInTheDocument();
+    expect(students.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Ardit KrasniqiVjeshta 2026 · Regjistruar më 7 shtator 2026Aktiv',
+      'Elira HoxhaVjeshta 2026 · Regjistruar më 8 shtator 2026Ndërprerë',
+      'Nora JashariPranvera 2026 · Regjistruar më 2 shkurt 2026Përfunduar',
+    ]);
+  });
+
+  it('counts a single enrolment in the singular', async () => {
+    await renderPage({ ...group, generations: [{ ...group.generations[0], students: group.generations[0].students.slice(0, 1) }] });
+    expect(section('Nxënësit e regjistruar').getByText('1 regjistrim')).toBeInTheDocument();
+  });
+
+  it('shows each generation with only its active students as places taken', async () => {
     await renderPage(group);
-    const students = section('Gjeneratat dhe nxënësit');
-    expect(students.getByText('Vjeshta 2026')).toBeInTheDocument();
-    expect(students.getByText('1 nga 10 vende të zëna')).toBeInTheDocument();
-    expect(students.getByText('Ardit Krasniqi')).toBeInTheDocument();
-    expect(students.getByText('Ndërprerë')).toBeInTheDocument();
+    expect(section('Gjeneratat').getByText('Vjeshta 2026')).toBeInTheDocument();
+    expect(section('Gjeneratat').getByText('1 nga 10 vende të zëna')).toBeInTheDocument();
   });
 
   it('goes straight from the name to the details', async () => {
@@ -61,7 +75,7 @@ describe('GroupDetailsPage', () => {
   it('explains what is missing instead of leaving gaps', async () => {
     await renderPage({ ...group, pack_name: null, active_from_month: null, active_to_month: null, schedule: null, schedule_days: [], subjects: [], generations: [] });
     expect(screen.getAllByText('Nuk është caktuar')).toHaveLength(2);
-    for (const text of ['Orari nuk është caktuar.', 'Ende nuk ka lëndë në këtë grup.', 'Ky grup nuk përdoret ende në asnjë gjeneratë.']) expect(screen.getByText(text)).toBeInTheDocument();
+    for (const text of ['Orari nuk është caktuar.', 'Ende nuk ka lëndë në këtë grup.', 'Ende nuk ka nxënës të regjistruar.', 'Ky grup nuk përdoret ende në asnjë gjeneratë.']) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('marks an archived group and leads back to the groups', async () => {
@@ -72,7 +86,7 @@ describe('GroupDetailsPage', () => {
 
   it('leaves the generations out when an older server does not send them', async () => {
     await renderPage({ ...group, generations: undefined });
-    expect(screen.queryByRole('region', { name: 'Gjeneratat dhe nxënësit' })).not.toBeInTheDocument();
+    for (const name of ['Nxënësit e regjistruar', 'Gjeneratat']) expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
   });
 
   it('shows the reason when the group cannot be opened', async () => {
