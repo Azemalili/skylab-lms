@@ -29,7 +29,7 @@ export default function OverviewPage() {
   ];
   return (
     <>
-      <PageHeading eyebrow="Përmbledhja e hapësirës së punës" title="Mirëdita" description="Kjo është pasqyra operative për degën tuaj aktuale."><span className="role-pill">{roleLabels[activeContext.role]}</span></PageHeading>
+      <PageHeading title="Mirëdita"><span className="role-pill">{roleLabels[activeContext.role]}</span></PageHeading>
       <div className="stat-strip">
         {cards.map((card) => <article key={card.label}><span>{card.value}</span><strong>{card.label}</strong><small>{card.note}</small></article>)}
       </div>

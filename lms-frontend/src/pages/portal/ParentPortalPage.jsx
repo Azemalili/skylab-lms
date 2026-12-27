@@ -106,7 +106,7 @@ export default function ParentPortalPage() {
   return (
     <>
       <div className="portal-hero parent">
-        <div><span className="eyebrow light">Hapësira familjare</span><h1>Mirë se vini, {profile.first_name}</h1><p>Shtoni fëmijët tuaj, aplikoni në gjeneratat aktive dhe ndiqni rrugëtimin e tyre mësimor.</p><div className="portal-hero-actions"><button onClick={openAddChild}>+ Shto fëmijë</button><button onClick={openApplication} disabled={!children.length || !activeGenerations.length}>Apliko në një gjeneratë</button></div></div>
+        <div><h1>Mirë se vini, {profile.first_name}</h1><div className="portal-hero-actions"><button onClick={openAddChild}>+ Shto fëmijë</button><button onClick={openApplication} disabled={!children.length || !activeGenerations.length}>Apliko në një gjeneratë</button></div></div>
         <span className="portal-avatar">{profile.first_name.charAt(0)}{profile.last_name.charAt(0)}</span>
       </div>
       {children.length > 0 && <div className="child-switcher">{children.map((child) => <button className={selected?.id === child.id ? 'active' : ''} key={child.id} onClick={() => { setSelectedId(child.id); setTab('overview'); }}><span className="avatar">{child.first_name.charAt(0)}</span><span><strong>{child.first_name} {child.last_name}</strong><small>{relationLabel(child.relation)}</small></span></button>)}</div>}

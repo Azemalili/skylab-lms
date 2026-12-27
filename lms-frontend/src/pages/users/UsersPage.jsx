@@ -113,7 +113,7 @@ export default function UsersPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Menaxhimi i qasjes" title="Përdoruesit dhe rolet" description="Menaxhoni kush mund të punojë në këtë degë dhe çfarë mund të përdorë.">{activeContext.role === 'admin' && <button className="primary-button" onClick={() => setDialog({ type: 'invite' })}>Fto përdorues</button>}</PageHeading>
+      <PageHeading title="Përdoruesit dhe rolet">{activeContext.role === 'admin' && <button className="primary-button" onClick={() => setDialog({ type: 'invite' })}>Fto përdorues</button>}</PageHeading>
       {toast && <div className="toast">{toast}</div>}
       <section className="panel">
         <div className="table-toolbar">
