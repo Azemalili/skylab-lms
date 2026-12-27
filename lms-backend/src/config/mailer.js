@@ -19,17 +19,17 @@ const sendInvitation = async (toEmail, toName, token) => {
         await transporter.sendMail({
             from:    `"${process.env.MAIL_FROM_NAME}" <${process.env.MAIL_FROM}>`,
             to:      `"${toName}" <${toEmail}>`,
-            subject: 'You are invited to LMS Education Center',
+            subject: 'Ftesë për LMS Education Center',
             html: `
-                <h2>Welcome to LMS!</h2>
-                <p>Hello <strong>${toName}</strong>,</p>
-                <p>Your account has been created. Click the button below to set your password:</p>
+                <h2>Mirë se vini në LMS!</h2>
+                <p>Përshëndetje <strong>${toName}</strong>,</p>
+                <p>Llogaria juaj u krijua. Shtypni butonin më poshtë për të krijuar fjalëkalimin:</p>
                 <br>
                 <a href="${link}" style="padding:12px 24px;background:#01696f;color:white;text-decoration:none;border-radius:6px;display:inline-block;">
-                    Set My Password
+                    Krijo fjalëkalimin
                 </a>
                 <br><br>
-                <p>This link expires in 48 hours.</p>
+                <p>Kjo lidhje skadon pas 48 orësh.</p>
             `,
         });
         return true;
@@ -44,12 +44,12 @@ const sendInvoice = async (toEmail, toName, pdfContent, filename) => {
         await transporter.sendMail({
             from:    `"${process.env.MAIL_FROM_NAME}" <${process.env.MAIL_FROM}>`,
             to:      `"${toName}" <${toEmail}>`,
-            subject: 'Invoice - LMS Education Center',
+            subject: 'Fatura - LMS Education Center',
             html: `
-                <h2>Payment Invoice</h2>
-                <p>Hello <strong>${toName}</strong>,</p>
-                <p>Please find your payment invoice attached.</p>
-                <p>Thank you for being part of our Education Center!</p>
+                <h2>Fatura e pagesës</h2>
+                <p>Përshëndetje <strong>${toName}</strong>,</p>
+                <p>Faturën e pagesës e gjeni të bashkëngjitur.</p>
+                <p>Faleminderit që jeni pjesë e qendrës sonë arsimore!</p>
             `,
             attachments: [{
                 filename:    filename,
@@ -70,14 +70,14 @@ const sendPaymentReminder = async (toEmail, toName, studentName, amount) => {
         await transporter.sendMail({
             from:    `"${process.env.MAIL_FROM_NAME}" <${process.env.MAIL_FROM}>`,
             to:      `"${toName}" <${toEmail}>`,
-            subject: 'Payment Reminder - LMS Education Center',
+            subject: 'Kujtesë për pagesën - LMS Education Center',
             html: `
-                <h2>Payment Reminder</h2>
-                <p>Hello <strong>${toName}</strong>,</p>
-                <p>This is a reminder that there is an outstanding payment of
+                <h2>Kujtesë për pagesën</h2>
+                <p>Përshëndetje <strong>${toName}</strong>,</p>
+                <p>Ju kujtojmë se keni një pagesë të papaguar prej
                 <strong>&euro;${parseFloat(amount).toFixed(2)}</strong>
-                for <strong>${studentName}</strong>.</p>
-                <p>Please contact us to arrange payment.</p>
+                për <strong>${studentName}</strong>.</p>
+                <p>Ju lutemi na kontaktoni për ta kryer pagesën.</p>
             `,
         });
         return true;

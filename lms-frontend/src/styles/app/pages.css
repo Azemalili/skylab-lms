@@ -1,5 +1,9 @@
 /* Payments, attendance, evaluations, users, teachers and settings. */
 .app-shell {
+  .filter-lists { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .filter-lists select { flex: 1 1 150px; width: auto; max-width: 220px; min-width: 0; text-overflow: ellipsis; }
+  .filter-lists select.chosen { border-color: var(--night); font-weight: 600; }
+
   .payment-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; max-width: 480px; margin-bottom: 20px; border: 1px solid var(--hair-2); border-radius: 12px; }
   .payment-summary > span { min-width: 0; gap: 2px; padding: 14px 18px 16px; border: 0; border-radius: 0; background: none; }
   .payment-summary > span + span { border-left: 1px solid var(--hair); }
@@ -61,6 +65,12 @@
 
 @media (max-width: 640px) {
   .app-shell {
+    .filter-status { display: flex; width: 100%; }
+    .filter-status button { flex: 1 1 auto; padding-inline: 6px; }
+    .filter-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-lists select { width: 100%; max-width: none; }
+    .filter-lists .result-count { grid-column: 2; }
+
     .payment-summary { max-width: none; }
     .payment-summary > span { padding: 12px 14px 14px; }
     .payment-summary strong { font-size: 19px; }

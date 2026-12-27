@@ -118,7 +118,7 @@ export default function UsersPage() {
       <section className="panel">
         <div className="table-toolbar">
           <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko sipas emrit ose emailit" /></label>
-          <span className="result-count">{users.length} users</span>
+          <span className="result-count">{users.length} përdorues</span>
         </div>
         {usersQuery.isLoading ? (
           <div className="state-box"><Spinner /><p>Duke ngarkuar përdoruesit e degës…</p></div>
@@ -127,15 +127,15 @@ export default function UsersPage() {
         ) : (
           <div className="table-wrap">
             <table className="as-cards">
-              <thead><tr><th>User</th><th>Rolet në degë</th><th>Statusi</th><th>Hyrja e fundit</th><th /></tr></thead>
+              <thead><tr><th>Përdoruesi</th><th>Rolet në degë</th><th>Statusi</th><th>Hyrja e fundit</th><th /></tr></thead>
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id}>
-                    <td data-label="User"><div className="person"><span className="avatar">{(user.name || user.email).charAt(0).toUpperCase()}</span><span><strong>{user.name || 'Përdorues pa emër'}</strong><small>{user.email}</small></span></div></td>
+                    <td data-label="Përdoruesi"><div className="person"><span className="avatar">{(user.name || user.email).charAt(0).toUpperCase()}</span><span><strong>{user.name || 'Përdorues pa emër'}</strong><small>{user.email}</small></span></div></td>
                     <td data-label="Rolet në degë"><div className="role-stack">{user.roles.map((item) => <span key={item.assignment_id}>{roleLabels[item.role]}</span>)}</div></td>
                     <td data-label="Statusi"><span className={`status ${user.is_active ? 'active' : 'pending'}`}>{user.is_active ? 'Aktiv' : 'I ftuar'}</span></td>
                     <td data-label="Hyrja e fundit">{user.last_login_at ? formatDate(user.last_login_at) : 'Asnjëherë'}</td>
-                    <td>{activeContext.role === 'admin' && <div className="row-actions"><button className="row-action" aria-label={`Edit ${user.email}`} onClick={() => setDialog({ type: 'roles', user })}>•••</button></div>}</td>
+                    <td>{activeContext.role === 'admin' && <div className="row-actions"><button className="row-action" aria-label={`Ndrysho ${user.email}`} onClick={() => setDialog({ type: 'roles', user })}>•••</button></div>}</td>
                   </tr>
                 ))}
               </tbody>

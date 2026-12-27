@@ -17,7 +17,21 @@ class GroupTemplateRepository {
        WHERE pgt.location_id = ?${includeArchived ? '' : ' AND pgt.archived_at IS NULL'} ORDER BY pgt.name`,
       [locationId]
     );
-    return Promise.all(rows.map((row) => this.withSubjects(this.hydrate(row))));
+    const places = await this.findPlaces(locationId);
+    return Promise.all(rows.map((row) => this.withSubjects({ ...this.hydrate(row), ...(places.get(row.id) || { places_total: 0, places_taken: 0 }) })));
+  }
+
+  /** Places and active students per group, over its copies in active generations that have not ended. */
+  async findPlaces(locationId) {
+    const [rows] = await db.execute(
+      `SELECT g.template_group_id, SUM(g.max_students) AS places_total,
+              SUM((SELECT COUNT(*) FROM enrollments e WHERE e.group_id = g.id AND e.status = 'active')) AS places_taken
+       FROM \`groups\` g
+       JOIN gjenerata gg ON gg.id = g.gjenerata_id AND gg.is_active = 1 AND gg.end_date >= CURRENT_DATE
+       WHERE g.location_id = ? AND g.template_group_id IS NOT NULL
+       GROUP BY g.template_group_id`, [locationId]
+    );
+    return new Map(rows.map((row) => [row.template_group_id, { places_total: Number(row.places_total), places_taken: Number(row.places_taken) }]));
   }
 
   async findById(id) {
@@ -40,6 +54,28 @@ class GroupTemplateRepository {
        WHERE pgs.template_group_id = ? ORDER BY s.name`, [row.id]
     );
     return { ...row, subjects };
+  }
+
+  /** The generations that use this group, newest first, each with its enrolled students. */
+  async findGenerations(id) {
+    const [generations] = await db.execute(
+      `SELECT g.id AS group_id, g.max_students, gg.name, gg.number, gg.start_date, gg.end_date, gg.is_active
+       FROM \`groups\` g
+       JOIN gjenerata gg ON gg.id = g.gjenerata_id
+       WHERE g.template_group_id = ? ORDER BY gg.start_date DESC, gg.number DESC`, [id]
+    );
+    const [students] = await db.execute(
+      `SELECT e.group_id, s.id, s.first_name, s.last_name, e.status, e.enrolled_at
+       FROM enrollments e
+       JOIN \`groups\` g ON g.id = e.group_id
+       JOIN students s ON s.id = e.student_id
+       WHERE g.template_group_id = ? ORDER BY s.first_name, s.last_name, e.enrolled_at`, [id]
+    );
+    return generations.map((generation) => ({
+      ...generation,
+      students: students.filter((student) => student.group_id === generation.group_id)
+        .map(({ group_id: _group, ...student }) => student),
+    }));
   }
 
   hydrate(row) {

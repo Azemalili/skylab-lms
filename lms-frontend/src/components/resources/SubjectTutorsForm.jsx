@@ -23,7 +23,7 @@ export default function SubjectTutorsForm({ subject, teachers, query, mutation, 
     </div>
     <div className="modal-actions">
       <button type="button" className="secondary-button" onClick={onClose}>Anulo</button>
-      <button className="primary-button" disabled={query.isLoading || mutation.isPending}>{mutation.isPending ? 'Duke ruajtur…' : 'Save tutors'}</button>
+      <button className="primary-button" disabled={query.isLoading || mutation.isPending}>{mutation.isPending ? 'Duke ruajtur…' : 'Ruaj mësimdhënësit'}</button>
     </div>
   </form>;
 }

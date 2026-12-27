@@ -86,10 +86,10 @@ export default function AppShell() {
               <span>{user?.email}</span>
             </div>
             <button onClick={go('/settings')}>
-              <NavigationIcon name="settings" /> Settings
+              <NavigationIcon name="settings" /> Cilësimet
             </button>
             <button onClick={go('/choose-context')}>
-              <NavigationIcon name="switch" /> Switch workspace
+              <NavigationIcon name="switch" /> Ndrysho hapësirën e punës
             </button>
             <button className="account-signout" onClick={() => logoutMutation.mutate()} disabled={logoutMutation.isPending}>
               <NavigationIcon name="signout" /> {logoutMutation.isPending ? 'Duke dalë…' : 'Dil'}

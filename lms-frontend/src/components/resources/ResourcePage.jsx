@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { archiveResource, createResource, deleteResource, getSubjectTutors, linkStudentToParent, listResource, restoreResource, saveSubjectTutors, updateResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
@@ -9,11 +10,16 @@ import Spinner from '../common/Spinner.jsx';
 import GenerationWizard from './GenerationWizard.jsx';
 import GenerationRoster from './GenerationRoster.jsx';
 import RowActions from '../common/RowActions.jsx';
+import TableFilters from '../common/TableFilters.jsx';
 import PageHeading from '../layout/PageHeading.jsx';
 import ResourceForm from './ResourceForm.jsx';
 import SubjectTutorsForm from './SubjectTutorsForm.jsx';
 import GroupTemplateForm from './GroupTemplateForm.jsx';
 import { formatDate } from '../../utils/date.js';
+import { scheduleText } from '../../utils/labels.js';
+import { emptyFilters, filterOptions, fitFilters, isFiltered, matchesFilters } from '../../utils/tableFilters.js';
+
+const noFilters = [];
 
 const valueAt = (row, column) => {
   const value = column.render ? column.render(row) : row[column.key];
@@ -21,12 +27,13 @@ const valueAt = (row, column) => {
   if (column.type === 'money' && value !== null && value !== undefined) {
     return `${Number(value).toLocaleString()} MKD`;
   }
-  if (column.type === 'boolean') return <span className={`status ${value ? 'active' : 'inactive'}`}>{value ? 'Aktiv' : 'Noaktiv'}</span>;
+  if (column.type === 'boolean') return <span className={`status ${value ? 'active' : 'inactive'}`}>{value ? 'Aktiv' : 'Joaktiv'}</span>;
   return value ?? '—';
 };
 
-export default function ResourcePage({ config }) {
-  const [search, setSearch] = useState('');
+export default function ResourcePage({ config, Charts }) {
+  const defs = config.filters || noFilters;
+  const [chosenFilters, setFilters] = useState(() => emptyFilters(defs));
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [deleting, setDeleting] = useState(null);
@@ -94,7 +101,6 @@ export default function ResourcePage({ config }) {
       if (isGeneration && !editing) {
         queryClient.invalidateQueries({ queryKey: ['/groups', locationId] });
         setGenerationFilter(null);
-        setSearch('');
       }
       finish(editing ? `${config.singular} u përditësua.` : `${config.singular} u krijua.`);
     },
@@ -125,7 +131,7 @@ export default function ResourcePage({ config }) {
       await queryClient.invalidateQueries({ queryKey: ['parent-portal'] });
       setLinking(null);
       setParentLink({ parentId: '', relation: 'guardian' });
-      setToast('Student u lidh me prindin.');
+      setToast('Nxënësi u lidh me prindin.');
       window.setTimeout(() => setToast(''), 2500);
     },
   });
@@ -142,10 +148,15 @@ export default function ResourcePage({ config }) {
       queryClient.invalidateQueries({ queryKey: ['subject-tutors', subjectId] });
       queryClient.invalidateQueries({ queryKey: key });
       setManagingTutors(null);
-      setToast('Teachers e kualifikuar u ruajtën.');
+      setToast('Mësimdhënësit e kualifikuar u ruajtën.');
     },
   });
 
+  const listed = useMemo(
+    () => (listQuery.data || []).filter((row) => !canArchive || Boolean(row.archived_at) === showArchived),
+    [listQuery.data, canArchive, showArchived]
+  );
+  const filters = useMemo(() => fitFilters(listed, chosenFilters, defs), [listed, chosenFilters, defs]);
   const generations = useMemo(() => {
     if (!isGeneration) return [];
     return [...(listQuery.data || [])].sort((a, b) =>
@@ -157,13 +168,11 @@ export default function ResourcePage({ config }) {
     ? selection : String(generations[0]?.id ?? '');
 
   const rows = useMemo(() => {
-    const term = search.toLowerCase();
-    return (listQuery.data || []).filter((row) =>
-      (!canArchive || Boolean(row.archived_at) === showArchived) && config.searchKeys.some((keyName) =>
-        String(row[keyName] ?? '').toLowerCase().includes(term)
-      )
-    );
-  }, [listQuery.data, search, config.searchKeys, canArchive, showArchived]);
+    const term = filters.search.toLowerCase();
+    return listed.filter((row) => matchesFilters(row, filters, defs) && config.searchKeys.some((keyName) =>
+      (keyName === 'schedule' ? scheduleText(row.schedule) : String(row[keyName] ?? '')).toLowerCase().includes(term)
+    ));
+  }, [listed, filters, defs, config.searchKeys]);
 
   const openCreate = () => { setEditing(null); setShowForm(true); saveMutation.reset(); };
   const openEdit = (row) => { setEditing(row); setShowForm(true); saveMutation.reset(); };
@@ -177,9 +186,10 @@ export default function ResourcePage({ config }) {
   return (
     <>
       <PageHeading eyebrow={config.eyebrow} title={config.title} description={config.description}>
-        {canWrite && <button className="primary-button" onClick={openCreate}>{isGeneration ? '+ Krijo gjeneratë' : `+ Add ${config.singular.toLowerCase()}`}</button>}
+        {canWrite && <button className="primary-button" onClick={openCreate}>{isGeneration ? '+ Krijo gjeneratë' : `+ Shto ${config.addName}`}</button>}
       </PageHeading>
       {toast && <div className="toast">{toast}</div>}
+      {Charts && !showArchived && listed.length > 0 && <Charts rows={rows} />}
       {isGeneration && generations.length > 0 ? (
         <GenerationRoster key={locationId} generations={generations} generationId={generationId}
           locationId={locationId} onGeneration={id => setGenerationFilter({ locationId, id })}
@@ -187,9 +197,11 @@ export default function ResourcePage({ config }) {
       ) : (
       <section className="panel">
         {!isGeneration && <div className="table-toolbar">
-          <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${config.title.toLowerCase()}`} /></label>
+          <label className="search-box"><span>⌕</span><input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} placeholder={`Kërko te ${config.title.toLowerCase()}`} /></label>
           {canArchive && <div className="archive-tabs"><button type="button" className={!showArchived ? 'active' : ''} onClick={() => setShowArchived(false)}>Aktuale</button><button type="button" className={showArchived ? 'active' : ''} onClick={() => setShowArchived(true)}>Arkivo</button></div>}
-          <span className="result-count">{rows.length} {rows.length === 1 ? 'regjistrim' : 'regjistrime'}</span>
+          {defs.length > 0
+            ? <TableFilters defs={defs} filters={filters} options={filterOptions(listed, filters, defs)} count={rows.length} onChange={(next) => setFilters(fitFilters(listed, next, defs))} />
+            : <span className="result-count">{rows.length} {rows.length === 1 ? 'regjistrim' : 'regjistrime'}</span>}
         </div>}
         {listQuery.isLoading ? (
           <div className="state-box"><Spinner /><p>Duke ngarkuar {config.title.toLowerCase()}…</p></div>
@@ -204,12 +216,12 @@ export default function ResourcePage({ config }) {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    {config.columns.map((column) => {
+                    {config.columns.map((column, index) => {
                       const value = valueAt(row, column);
                       if (column.type === 'long-text' && String(value).length > (column.maxLength || 80)) {
                         return <td key={column.key} data-label={column.label}><span className="long-text-preview">{String(value).slice(0, column.maxLength || 80).trimEnd()}… <button type="button" onClick={() => setReadingText({ title: column.label, text: String(value) })}>Lexo më shumë</button></span></td>;
                       }
-                      return <td key={column.key} data-label={column.label} className={column.wrap ? 'wrap-cell' : undefined}>{value}</td>;
+                      return <td key={column.key} data-label={column.label} className={column.wrap ? 'wrap-cell' : undefined}>{config.detailsPath && index === 0 ? <Link className="details-link" to={`${config.detailsPath}/${row.id}`}>{value}</Link> : value}</td>;
                     })}
                     {canAct && <td><RowActions name={config.displayName(row)} actions={[
                       canManageTutors && !row.archived_at && { label: 'Mësimdhënësit', onClick: () => setManagingTutors(row) },
@@ -222,14 +234,15 @@ export default function ResourcePage({ config }) {
                 ))}
               </tbody>
             </table>
-            {rows.length === 0 && <div className="state-box"><strong>Ende nuk ka {config.title.toLowerCase()}</strong><p>{canWrite ? `Shtoni të parin: ${config.singular.toLowerCase()} për këtë degë.` : 'Nuk ka regjistrime për këtë degë.'}</p></div>}
+            {rows.length === 0 && isFiltered(filters) && <div className="state-box"><strong>Nuk u gjet asgjë</strong><p>Provoni një kërkim ose filtër tjetër.</p></div>}
+            {rows.length === 0 && !isFiltered(filters) && <div className="state-box"><strong>Ende nuk ka {config.title.toLowerCase()}</strong><p>{canWrite ? `Shtoni të parin: ${config.singular.toLowerCase()} për këtë degë.` : 'Nuk ka regjistrime për këtë degë.'}</p></div>}
           </div>
         )}
       </section>
       )}
 
       {showForm && (
-        <Modal title={isGeneration && !editing ? 'Krijo gjeneratë' : `${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={isGeneration || config.customForm === 'group-template'} side>
+        <Modal title={isGeneration && !editing ? 'Krijo gjeneratë' : editing ? `Ndrysho ${config.editName}` : `Shto ${config.addName}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={isGeneration || config.customForm === 'group-template'} side>
           {isGeneration && !editing ? <GenerationWizard key={locationId} locationId={locationId}
             mutation={saveMutation} onClose={() => setShowForm(false)} />
             : config.customForm === 'group-template' ? <GroupTemplateForm
@@ -251,8 +264,8 @@ export default function ResourcePage({ config }) {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Remove ${config.singular.toLowerCase()}?`}
-          message={`This will remove “${config.displayName(deleting)}”. The backend will protect records that are still in use.`}
+          title={`Të hiqet ${config.singular.toLowerCase()}?`}
+          message={`Kjo do të heqë “${config.displayName(deleting)}”. Nëse është ende në përdorim, sistemi nuk do ta lejojë heqjen.`}
           error={deleteMutation.isError ? getApiError(deleteMutation.error) : ''}
           busy={deleteMutation.isPending}
           onConfirm={() => deleteMutation.mutate()}
@@ -260,8 +273,8 @@ export default function ResourcePage({ config }) {
         />
       )}
       {archiving && <ConfirmDialog
-        title={`${archiving.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'} ${config.singular.toLowerCase()}?`}
-        message={archiving.archived_at ? `This will unarchive “${config.displayName(archiving)}”, mark it active, and return it to the current list.` : `This will archive “${config.displayName(archiving)}” and mark it inactive without deleting its data.`}
+        title={archiving.archived_at ? `Të rikthehet ${config.singular.toLowerCase()} nga arkivi?` : `Të arkivohet ${config.singular.toLowerCase()}?`}
+        message={archiving.archived_at ? `“${config.displayName(archiving)}” do të bëhet përsëri aktiv dhe do të kthehet te lista aktuale.` : `“${config.displayName(archiving)}” do të arkivohet dhe do të bëhet joaktiv. Të dhënat nuk fshihen.`}
         error={archiveMutation.isError ? getApiError(archiveMutation.error) : ''}
         busy={archiveMutation.isPending}
         confirmLabel={archiving.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'}
@@ -288,7 +301,7 @@ export default function ResourcePage({ config }) {
                     {(references.parents || []).map((parent) => <option key={parent.id} value={parent.id}>{parent.label}</option>)}
                   </select>
                 </label>
-                <label className="full">Relationship
+                <label className="full">Lidhja familjare
                   <select value={parentLink.relation} onChange={(event) => setParentLink({ ...parentLink, relation: event.target.value })} required>
                     <option value="father">Babai</option>
                     <option value="mother">Nëna</option>
@@ -299,7 +312,7 @@ export default function ResourcePage({ config }) {
             )}
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={() => setLinking(null)}>Anulo</button>
-              <button className="primary-button" disabled={!parentLink.parentId || linkParentMutation.isPending}>{linkParentMutation.isPending ? 'Linking…' : 'Link parent'}</button>
+              <button className="primary-button" disabled={!parentLink.parentId || linkParentMutation.isPending}>{linkParentMutation.isPending ? 'Duke lidhur…' : 'Lidh me prindin'}</button>
             </div>
           </form>
         </Modal>

@@ -82,6 +82,11 @@ class GroupTemplateService {
     return row;
   }
 
+  async details(id) {
+    const row = await this.show(id);
+    return { ...row, generations: await repository.findGenerations(row.id) };
+  }
+
   async create(body) {
     try {
       const data = payload(body);

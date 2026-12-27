@@ -1,9 +1,11 @@
+import { dayLabel, dayNames, scheduleText } from '../utils/labels.js';
+
 const activeField = { name: 'is_active', label: 'Statusi', type: 'checkbox', defaultValue: true, full: true };
 const isUsableProgram = (row) => row.is_active && !row.archived_at;
 
 export const resourceConfigs = {
   programs: {
-    endpoint: '/packs', title: 'Programet', singular: 'Programi', eyebrow: 'Konfigurimi akademik',
+    endpoint: '/packs', title: 'Programet', singular: 'Programi', addName: 'program', editName: 'programin', eyebrow: 'Konfigurimi akademik',
     description: 'Përcaktoni programet mësimore që ofron kjo degë.',
     searchKeys: ['name'], writeRoles: ['administrator', 'admin', 'head_of_education'],
     archiveRoles: ['administrator', 'admin', 'head_of_education'],
@@ -23,7 +25,7 @@ export const resourceConfigs = {
     references: [{ key: 'subjects', endpoint: '/subjects', label: (row) => row.name }],
   },
   generations: {
-    endpoint: '/generation', title: 'Gjeneratat', singular: 'Gjenerata',
+    endpoint: '/generation', title: 'Gjeneratat', singular: 'Gjenerata', addName: 'gjeneratë', editName: 'gjeneratën',
     searchKeys: ['name', 'number', 'start_date', 'end_date'], writeRoles: ['administrator', 'admin', 'head_of_education'],
     displayName: (row) => row.name,
     columns: [
@@ -40,7 +42,7 @@ export const resourceConfigs = {
     references: [{ key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: isUsableProgram }],
   },
   subjects: {
-    endpoint: '/subjects', title: 'Lëndët', singular: 'Lënda', eyebrow: 'Konfigurimi akademik',
+    endpoint: '/subjects', title: 'Lëndët', singular: 'Lënda', addName: 'lëndë', editName: 'lëndën', eyebrow: 'Konfigurimi akademik',
     description: 'Menaxhoni lëndët që mësohen në këtë degë.',
     searchKeys: ['name'], writeRoles: ['administrator', 'admin', 'head_of_education'], tutorRoles: ['administrator', 'admin', 'head_of_education'],
     references: [{ key: 'teachers', endpoint: '/teachers', label: (row) => row.name || row.email }],
@@ -60,21 +62,26 @@ export const resourceConfigs = {
     fields: [{ name: 'name', label: 'Emri i lëndës', required: true, full: true }],
   },
   groups: {
-    endpoint: '/group-templates', title: 'Grupet', singular: 'Grupi', eyebrow: 'Organizimi i klasës',
+    endpoint: '/group-templates', title: 'Grupet', singular: 'Grupi', addName: 'grup', editName: 'grupin', eyebrow: 'Organizimi i klasës',
     description: 'Krijoni dhe menaxhoni grupe të ripërdorshme para se t’i lidhni me programet.',
     searchKeys: ['name', 'schedule'], writeRoles: ['administrator', 'admin', 'head_of_education'], deleteRoles: ['administrator', 'admin'],
     archiveRoles: ['administrator', 'admin', 'head_of_education'],
-    customForm: 'group-template',
+    customForm: 'group-template', detailsPath: '/groups',
+    filters: [
+      { key: 'program', label: 'Programi', all: 'Çdo program', values: (row) => [row.pack_name || 'Pa program'], last: 'Pa program' },
+      { key: 'day', label: 'Dita', all: 'Çdo ditë', values: (row) => (row.schedule_days || []).map((item) => dayLabel(item.day)), order: dayNames.map(dayLabel) },
+      { key: 'subject', label: 'Lënda', all: 'Çdo lëndë', values: (row) => (row.subjects || []).map((item) => item.subject_name) },
+      { key: 'teacher', label: 'Mësimdhënësi', all: 'Çdo mësimdhënës', values: (row) => (row.subjects || []).map((item) => item.tutor_name || item.tutor_email) },
+      { key: 'status', label: 'Statusi', all: 'Çdo status', values: (row) => [row.is_active ? 'Aktiv' : 'Joaktiv'] },
+    ],
     references: [
       { key: 'subjects', endpoint: '/subjects', label: (row) => row.name },
       { key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: isUsableProgram },
     ],
     displayName: (row) => row.name,
     columns: [
-      { key: 'name', label: 'Grupi' }, { key: 'schedule', label: 'Orari', wrap: true },
+      { key: 'name', label: 'Grupi' }, { key: 'schedule', label: 'Orari', wrap: true, render: (row) => scheduleText(row.schedule).replace(/\bE (?=\p{L})/gu, 'E\u00a0') || null },
       { key: 'max_students', label: 'Kapaciteti' }, { key: 'is_active', label: 'Statusi', type: 'boolean' },
-      { key: 'active_period', label: 'Periudha aktive', render: (row) => row.active_from_month && row.active_to_month ? `${row.active_from_month} – ${row.active_to_month}` : 'Nuk është caktuar' },
-      { key: 'subjects', label: 'Lëndët', wrap: true, render: (row) => (row.subjects || []).map((item) => item.subject_name).join(', ') || 'Asnjë' },
       { key: 'pack_name', label: 'Programi', wrap: true, render: (row) => row.pack_name || 'Nuk është caktuar' },
     ],
     fields: [
@@ -83,7 +90,7 @@ export const resourceConfigs = {
     ],
   },
   students: {
-    endpoint: '/students', title: 'Nxënësit', singular: 'Nxënësi', eyebrow: 'Regjistrimet e nxënësve',
+    endpoint: '/students', title: 'Nxënësit', singular: 'Nxënësi', addName: 'nxënës', editName: 'nxënësin', eyebrow: 'Regjistrimet e nxënësve',
     description: 'Menaxhoni profilet e nxënësve dhe informacionin e regjistrimit në degë.',
     searchKeys: ['first_name', 'last_name', 'email', 'public_school'], writeRoles: ['admin', 'head_of_education'],
     linkParentRoles: ['admin', 'head_of_education'],
@@ -106,7 +113,7 @@ export const resourceConfigs = {
     ],
   },
   parents: {
-    endpoint: '/parents', title: 'Prindërit', singular: 'Prindi', eyebrow: 'Regjistrimet familjare',
+    endpoint: '/parents', title: 'Prindërit', singular: 'Prindi', addName: 'prind', editName: 'prindin', eyebrow: 'Regjistrimet familjare',
     description: 'Llogaritë e prindërve krijohen automatikisht kur administratori dërgon një ftesë për prindin.',
     searchKeys: ['first_name', 'last_name', 'email', 'phone'], writeRoles: [],
     displayName: (row) => `${row.first_name} ${row.last_name}`,
@@ -121,7 +128,7 @@ export const resourceConfigs = {
     ],
   },
   applications: {
-    endpoint: '/applications', title: 'Aplikimet', singular: 'Aplikimi', eyebrow: 'Pranimet',
+    endpoint: '/applications', title: 'Aplikimet', singular: 'Aplikimi', addName: 'aplikim', editName: 'aplikimin', eyebrow: 'Pranimet',
     description: 'Shikoni aplikimet e nxënësve të dorëzuara nga prindërit.',
     searchKeys: ['student_first_name', 'student_last_name', 'parent_first_name', 'parent_last_name', 'generation_number', 'status'],
     writeRoles: [], allowDelete: false,
@@ -129,7 +136,7 @@ export const resourceConfigs = {
     columns: [
       { key: 'student', label: 'Nxënësi', render: (row) => `${row.student_first_name} ${row.student_last_name}` },
       { key: 'parent', label: 'Prindi', render: (row) => `${row.parent_first_name} ${row.parent_last_name}` },
-      { key: 'generation_number', label: 'Gjenerata', render: (row) => `Generation ${row.generation_number}` },
+      { key: 'generation_number', label: 'Gjenerata', render: (row) => `Gjenerata ${row.generation_number}` },
       { key: 'status', label: 'Statusi' }, { key: 'notes', label: 'Shënime', type: 'long-text', maxLength: 35 },
       { key: 'created_at', label: 'Dorëzuar', type: 'date' },
     ],

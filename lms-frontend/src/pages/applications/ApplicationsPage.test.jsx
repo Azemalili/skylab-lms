@@ -5,12 +5,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationsPage from './ApplicationsPage.jsx';
 import { useAuthStore } from '../../store/authStore.js';
 
-const application = (id, name, status) => ({
+const application = (id, name, status, extra = {}) => ({
   id, status, student_first_name: name, student_last_name: 'Krasniqi', parent_first_name: 'Agim', parent_last_name: 'Krasniqi',
-  generation_number: 13, pack_id: 1, pack_name: 'Robotikë', group_id: 1, group_name: 'Grupi A', base_price: 4500, notes: null, created_at: '2026-12-10',
+  generation_number: 13, pack_id: 1, pack_name: 'Robotikë', group_id: 1, group_name: 'Grupi A', base_price: 4500, notes: null, created_at: '2026-12-10', ...extra,
 });
 vi.mock('../../api/resourceApi.js', () => ({
-  listResource: vi.fn(() => Promise.resolve([application(1, 'Ardit', 'pending'), application(2, 'Bleon', 'accepted')])),
+  listResource: vi.fn(() => Promise.resolve([application(1, 'Ardit', 'pending'), application(2, 'Bleon', 'approved'),
+    application(3, 'Elira', 'pending', { generation_number: 9, pack_id: 2, pack_name: 'Kimi', group_id: 2, group_name: 'Grupi B' }),
+    application(4, 'Nora', 'rejected', { pack_id: null, pack_name: null, group_id: null, group_name: null }),
+  ])),
   acceptApplication: vi.fn(), removeApplication: vi.fn(), updateApplication: vi.fn(),
 }));
 
@@ -42,6 +45,64 @@ describe('ApplicationsPage', () => {
     expect(within(line).queryByText('Prano')).not.toBeInTheDocument();
     await openMenu(line);
     expect(menuItems()).toEqual(['Hiq']);
+  });
+
+  const names = () => [...document.querySelectorAll('td[data-label="Nxënësi"]')].map((cell) => cell.textContent.split(' ')[0]);
+  const options = (label) => [...screen.getByLabelText(label).options].map((option) => option.textContent);
+  const choose = (label, option) => userEvent.selectOptions(screen.getByLabelText(label), option);
+  const status = (name) => screen.getByRole('button', { name, pressed: false });
+
+  it('filters by status', async () => {
+    await row('Ardit');
+    expect(screen.getByRole('button', { name: 'Të gjitha' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(status('Në pritje'));
+    expect(names()).toEqual(['Ardit', 'Elira']);
+    await userEvent.click(status('Pranuar'));
+    expect(names()).toEqual(['Bleon']);
+    await userEvent.click(status('Refuzuar'));
+    expect(names()).toEqual(['Nora']);
+    expect(screen.getByText('1 regjistrim')).toBeInTheDocument();
+  });
+
+  it('offers the generations, programs and groups found in the applications', async () => {
+    await row('Ardit');
+    expect(options('Gjenerata')).toEqual(['Çdo gjeneratë', 'Gjenerata 13', 'Gjenerata 9']);
+    expect(options('Programi')).toEqual(['Çdo program', 'Kimi', 'Robotikë', 'Pa program']);
+    expect(options('Grupi')).toEqual(['Çdo grup', 'Grupi A', 'Grupi B', 'Pa grup']);
+  });
+
+  it('combines the filters with each other and with the search', async () => {
+    await row('Ardit');
+    await choose('Gjenerata', 'Gjenerata 13');
+    await choose('Programi', 'Robotikë');
+    expect(names()).toEqual(['Ardit', 'Bleon']);
+    await userEvent.type(screen.getByPlaceholderText('Kërko aplikimet'), 'bleon');
+    expect(names()).toEqual(['Bleon']);
+  });
+
+  it('finds applications without a program or group', async () => {
+    await row('Ardit');
+    await choose('Programi', 'Pa program');
+    expect(names()).toEqual(['Nora']);
+  });
+
+  it('offers only the groups of the chosen program and drops one that no longer fits', async () => {
+    await row('Ardit');
+    await choose('Grupi', 'Grupi A');
+    await choose('Programi', 'Kimi');
+    expect(options('Grupi')).toEqual(['Çdo grup', 'Grupi B']);
+    expect(names()).toEqual(['Elira']);
+  });
+
+  it('clears every filter at once, and offers that only when something is filtered', async () => {
+    await row('Ardit');
+    expect(screen.queryByRole('button', { name: 'Pastro filtrat' })).not.toBeInTheDocument();
+    await userEvent.click(status('Pranuar'));
+    await choose('Programi', 'Kimi');
+    expect(screen.getByText('Nuk u gjetën aplikime')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Pastro filtrat' }));
+    expect(names()).toEqual(['Ardit', 'Bleon', 'Elira', 'Nora']);
+    expect(screen.getByLabelText('Programi')).toHaveValue('');
   });
 
   it('names every value for the phone cards', async () => {

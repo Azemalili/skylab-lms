@@ -2,6 +2,7 @@ import { listResource } from '../../api/resourceApi.js';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ResourcePage from './ResourcePage.jsx';
 import { useAuthStore } from '../../store/authStore.js';
@@ -17,9 +18,11 @@ afterEach(() => { cleanup(); listResource.mockReset(); });
 
 const config = {
   endpoint: '/generation',
-  title: 'Generations',
-  singular: 'Generation',
-  eyebrow: 'Academic periods',
+  title: 'Gjeneratat',
+  singular: 'Gjenerata',
+  addName: 'gjeneratë',
+  editName: 'gjeneratën',
+  eyebrow: 'Periudhat akademike',
   description: 'Manage generations.',
   searchKeys: ['number'],
   writeRoles: ['admin', 'head_of_education'],
@@ -30,7 +33,7 @@ const config = {
 
 const renderPage = (settings = config) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><ResourcePage config={settings} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><MemoryRouter><ResourcePage config={settings} /></MemoryRouter></QueryClientProvider>);
 };
 
 describe('ResourcePage destructive permissions', () => {
@@ -59,7 +62,7 @@ describe('ResourcePage destructive permissions', () => {
     renderPage();
     const edit = await screen.findByRole('button', { name: 'Ndrysho gjeneratën' });
     const create = screen.getByRole('button', { name: '+ Krijo gjeneratë' });
-    expect(create.closest('header')).toContainElement(screen.getByRole('heading', { name: 'Generations' }));
+    expect(create.closest('header')).toContainElement(screen.getByRole('heading', { name: 'Gjeneratat' }));
     const remove = screen.queryByRole('button', { name: 'Fshi gjeneratën' });
     if (role === 'admin') {
       expect(edit.nextElementSibling).toBe(remove);
@@ -219,4 +222,49 @@ it('selects all template groups and saves only checked groups with their assigne
   })));
   expect(original.name).toBe('Grupi A');
   expect(original.subjects[0].tutor_user_id).toBe(9);
+});
+
+describe('ResourcePage wording', () => {
+  beforeEach(() => useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } }));
+
+  const packs = { ...config, endpoint: '/packs' };
+
+  it('names the adding, editing and removing steps in Albanian', async () => {
+    renderPage(packs);
+    await userEvent.click(await screen.findByRole('button', { name: '+ Shto gjeneratë' }));
+    expect(screen.getByRole('dialog', { name: 'Shto gjeneratë' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anulo' }));
+    await userEvent.click(screen.getByText('Ndrysho'));
+    expect(screen.getByRole('dialog', { name: 'Ndrysho gjeneratën' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anulo' }));
+    await userEvent.click(screen.getByRole('button', { name: /Më shumë veprime/ }));
+    await userEvent.click(screen.getByText('Hiq'));
+    expect(screen.getByRole('dialog', { name: 'Të hiqet gjenerata?' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Kërko te gjeneratat')).toBeInTheDocument();
+  });
+
+  it('opens the details page from the name, only where there is one', async () => {
+    const { unmount } = renderPage({ ...packs, detailsPath: '/groups' });
+    expect(await screen.findByRole('link', { name: '13' })).toHaveAttribute('href', '/groups/13');
+    unmount();
+    renderPage(packs);
+    await screen.findByText('Ndrysho');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('asks before returning a record from the archive', async () => {
+    listResource.mockResolvedValueOnce([{ id: 1, number: 1, archived_at: '2026-12-01' }]);
+    renderPage({ ...packs, archiveRoles: ['admin'] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Arkivo' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Rikthe nga arkivi/ }));
+    expect(screen.getByRole('dialog', { name: 'Të rikthehet gjenerata nga arkivi?' })).toBeInTheDocument();
+  });
+
+  it('finds a group by the Albanian name of its day', async () => {
+    listResource.mockResolvedValueOnce([{ id: 1, number: 1, schedule: 'Monday 17:00–18:00' }, { id: 2, number: 2, schedule: 'Friday 17:00–18:00' }]);
+    renderPage({ ...packs, searchKeys: ['schedule'] });
+    await screen.findByText('2 regjistrime');
+    await userEvent.type(screen.getByPlaceholderText('Kërko te gjeneratat'), 'e hënë');
+    expect(screen.getByText('1 regjistrim')).toBeInTheDocument();
+  });
 });

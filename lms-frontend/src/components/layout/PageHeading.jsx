@@ -1,4 +1,4 @@
-/** Sticky page bar with the title and its actions (children); the label and description sit below it. */
+/** Sticky page bar with the title and its actions (children); the label and description, if any, sit below it. */
 export default function PageHeading({ eyebrow, title, description, children }) {
   return (
     <>

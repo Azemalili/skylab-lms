@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { listResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
+import { scheduleText } from '../../utils/labels.js';
 
 const steps = ['Gjenerata', 'Programet', 'Përmbledhja'];
 const tutorName = tutor => tutor?.name || tutor?.email;
@@ -115,7 +116,7 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
     {step === 2 && selected.map(p => <section className="gw-stack" key={p.id}>
       <h3>{p.name}</h3>
       {drafts[p.id].map(g => <div className="gw-group" key={g.template_group_id}>
-        <strong>{g.name} · {g.max_students} vende · {g.schedule || 'Pa orar'}</strong>
+        <strong>{g.name} · {g.max_students} vende · {scheduleText(g.schedule) || 'Pa orar'}</strong>
         {g.subjects.map(a => <p key={a.subject_id}>{subject(a)?.name} · {tutorName(tutor(a))}</p>)}
       </div>)}
     </section>)}

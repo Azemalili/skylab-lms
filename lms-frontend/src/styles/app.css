@@ -4,4 +4,6 @@
 @import "./app/parts.css";
 @import "./app/overview.css";
 @import "./app/pages.css";
+@import "./app/details.css";
+@import "./app/charts.css";
 @import "./app/generations.css";
