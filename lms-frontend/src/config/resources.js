@@ -67,7 +67,7 @@ export const resourceConfigs = {
     description: 'Krijoni dhe menaxhoni grupe të ripërdorshme para se t’i lidhni me programet.',
     searchKeys: ['name', 'schedule'], writeRoles: ['administrator', 'admin', 'head_of_education'], deleteRoles: ['administrator', 'admin'],
     archiveRoles: ['administrator', 'admin', 'head_of_education'],
-    customForm: 'group-template',
+    customForm: 'group-template', detailsPath: '/groups',
     references: [
       { key: 'subjects', endpoint: '/subjects', label: (row) => row.name },
       { key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: isUsableProgram },
@@ -76,8 +76,6 @@ export const resourceConfigs = {
     columns: [
       { key: 'name', label: 'Grupi' }, { key: 'schedule', label: 'Orari', wrap: true, render: (row) => scheduleText(row.schedule).replace(/\bE (?=\p{L})/gu, 'E\u00a0') || null },
       { key: 'max_students', label: 'Kapaciteti' }, { key: 'is_active', label: 'Statusi', type: 'boolean' },
-      { key: 'active_period', label: 'Periudha aktive', render: (row) => row.active_from_month && row.active_to_month ? `${row.active_from_month} – ${row.active_to_month}` : 'Nuk është caktuar' },
-      { key: 'subjects', label: 'Lëndët', wrap: true, render: (row) => (row.subjects || []).map((item) => item.subject_name).join(', ') || 'Asnjë' },
       { key: 'pack_name', label: 'Programi', wrap: true, render: (row) => row.pack_name || 'Nuk është caktuar' },
     ],
     fields: [

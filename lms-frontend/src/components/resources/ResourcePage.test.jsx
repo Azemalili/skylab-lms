@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResourcePage from './ResourcePage.jsx';
 import { useAuthStore } from '../../store/authStore.js';
@@ -29,7 +30,7 @@ const config = {
 
 const renderPage = (settings = config) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><ResourcePage config={settings} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><MemoryRouter><ResourcePage config={settings} /></MemoryRouter></QueryClientProvider>);
 };
 
 describe('ResourcePage destructive permissions', () => {
@@ -80,6 +81,15 @@ describe('ResourcePage wording', () => {
     await userEvent.click(screen.getByText('Hiq'));
     expect(screen.getByRole('dialog', { name: 'Të hiqet gjenerata?' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Kërko te gjeneratat')).toBeInTheDocument();
+  });
+
+  it('opens the details page from the name, only where there is one', async () => {
+    const { unmount } = renderPage({ ...config, detailsPath: '/groups' });
+    expect(await screen.findByRole('link', { name: '13' })).toHaveAttribute('href', '/groups/13');
+    unmount();
+    renderPage();
+    await screen.findByText('Ndrysho');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('asks before returning a record from the archive', async () => {

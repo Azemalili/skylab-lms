@@ -17,6 +17,7 @@ import StudentPortalPage from './pages/portal/StudentPortalPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import RoleRoute from './components/auth/RoleRoute.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
+import GroupDetailsPage from './pages/groups/GroupDetailsPage.jsx';
 import ApplicationsPage from './pages/applications/ApplicationsPage.jsx';
 
 const allow = (roles, element) => <RoleRoute roles={roles}>{element}</RoleRoute>;
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/users" element={allow(['administrator', 'admin'], <UsersPage />)} />
             <Route path="/students" element={allow(['administrator', 'admin', 'head_of_education', 'teacher'], <ResourceModulePage module="students" />)} />
             <Route path="/groups" element={allow(['administrator', 'admin', 'head_of_education', 'teacher'], <ResourceModulePage module="groups" />)} />
+            <Route path="/groups/:id" element={allow(['administrator', 'admin', 'head_of_education'], <GroupDetailsPage />)} />
             <Route path="/applications" element={allow(['administrator', 'admin', 'head_of_education'], <ApplicationsPage />)} />
             <Route path="/programs" element={allow(['administrator', 'admin', 'head_of_education', 'teacher'], <ResourceModulePage module="programs" />)} />
             <Route path="/generations" element={allow(['administrator', 'admin', 'head_of_education', 'teacher'], <ResourceModulePage module="generations" />)} />

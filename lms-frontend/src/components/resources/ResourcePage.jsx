@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { archiveResource, createResource, deleteResource, getSubjectTutors, linkStudentToParent, listResource, restoreResource, saveSubjectTutors, updateResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
@@ -177,12 +178,12 @@ export default function ResourcePage({ config }) {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    {config.columns.map((column) => {
+                    {config.columns.map((column, index) => {
                       const value = valueAt(row, column);
                       if (column.type === 'long-text' && String(value).length > (column.maxLength || 80)) {
                         return <td key={column.key} data-label={column.label}><span className="long-text-preview">{String(value).slice(0, column.maxLength || 80).trimEnd()}… <button type="button" onClick={() => setReadingText({ title: column.label, text: String(value) })}>Lexo më shumë</button></span></td>;
                       }
-                      return <td key={column.key} data-label={column.label} className={column.wrap ? 'wrap-cell' : undefined}>{value}</td>;
+                      return <td key={column.key} data-label={column.label} className={column.wrap ? 'wrap-cell' : undefined}>{config.detailsPath && index === 0 ? <Link className="details-link" to={`${config.detailsPath}/${row.id}`}>{value}</Link> : value}</td>;
                     })}
                     {canAct && <td><RowActions name={config.displayName(row)} actions={[
                       canManageTutors && !row.archived_at && { label: 'Mësimdhënësit', onClick: () => setManagingTutors(row) },

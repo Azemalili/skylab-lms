@@ -17,4 +17,9 @@ describe('formatDate', () => {
     expect(formatDate(null)).toBe('Nuk është dhënë');
     expect(formatDate('abc', '—')).toBe('—');
   });
+
+  it('writes a stored month in words', async () => {
+    const { formatMonth } = await import('./date.js');
+    expect(formatMonth('2026-09')).toBe('shtator 2026');
+  });
 });
