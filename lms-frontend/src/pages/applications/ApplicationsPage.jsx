@@ -5,6 +5,7 @@ import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../../components/common/Modal.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import RowActions from '../../components/common/RowActions.jsx';
 import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
@@ -36,7 +37,24 @@ export default function ApplicationsPage() {
     <PageHeading eyebrow="Pranimet" title="Aplikimet" description="Shikoni aplikimet dhe regjistroni nxënësit e pranuar." />
     {toast && <div className="toast">{toast}</div>}
     <section className="panel"><div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko aplikimet" /></label><span className="result-count">{rows.length} regjistrime</span></div>
-      {applications.isLoading ? <div className="state-box"><Spinner /></div> : applications.isError ? <div className="state-box error">{getApiError(applications.error)}</div> : <div className="table-wrap"><table><thead><tr><th>Nxënësi</th><th>Prindi</th><th>Gjenerata</th><th>Programi</th><th>Grupi</th><th>Statusi</th><th>Shënime</th><th>Dorëzuar</th><th /></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td>{row.student_first_name} {row.student_last_name}</td><td>{row.parent_first_name} {row.parent_last_name}</td><td>Gjenerata {row.generation_number}</td><td>{row.pack_name || '—'}</td><td>{row.group_name || '—'}</td><td><span className={`status ${row.status}`}>{statusLabel[row.status] || row.status}</span></td><td>{row.notes && row.notes.length > 35 ? <span className="long-text-preview">{row.notes.slice(0, 35).trimEnd()}… <button onClick={() => setReading(row.notes)}>Lexo më shumë</button></span> : row.notes || '—'}</td><td>{formatDate(row.created_at)}</td><td><div className="row-actions">{row.status === 'pending' && <><button className="accept" onClick={() => openAccept(row)}>Prano</button><button onClick={() => openEdit(row)}>Ndrysho</button></>}<button className="delete" onClick={() => { setRemoving(row); removeMutation.reset(); }}>Hiq</button></div></td></tr>)}</tbody></table>{!rows.length && <div className="state-box"><strong>Nuk u gjetën aplikime</strong></div>}</div>}
+      {applications.isLoading ? <div className="state-box"><Spinner /></div> : applications.isError ? <div className="state-box error">{getApiError(applications.error)}</div> : <div className="table-wrap"><table className="as-cards dense">
+        <thead><tr><th>Nxënësi</th><th>Prindi</th><th>Gjenerata</th><th>Programi</th><th>Grupi</th><th>Statusi</th><th>Shënime</th><th>Dorëzuar</th><th /></tr></thead>
+        <tbody>{rows.map((row) => <tr key={row.id}>
+          <td data-label="Nxënësi">{row.student_first_name} {row.student_last_name}</td>
+          <td data-label="Prindi">{row.parent_first_name} {row.parent_last_name}</td>
+          <td data-label="Gjenerata">Gjenerata {row.generation_number}</td>
+          <td data-label="Programi" className="wrap-cell">{row.pack_name || '—'}</td>
+          <td data-label="Grupi">{row.group_name || '—'}</td>
+          <td data-label="Statusi"><span className={`status ${row.status}`}>{statusLabel[row.status] || row.status}</span></td>
+          <td data-label="Shënime" className="wrap-cell">{row.notes && row.notes.length > 35 ? <span className="long-text-preview">{row.notes.slice(0, 35).trimEnd()}… <button onClick={() => setReading(row.notes)}>Lexo më shumë</button></span> : row.notes || '—'}</td>
+          <td data-label="Dorëzuar">{formatDate(row.created_at)}</td>
+          <td><RowActions name={`${row.student_first_name} ${row.student_last_name}`} actions={[
+            row.status === 'pending' && { label: 'Prano', onClick: () => openAccept(row), primary: true, accent: true },
+            row.status === 'pending' && { label: 'Ndrysho', onClick: () => openEdit(row) },
+            { label: 'Hiq', onClick: () => { setRemoving(row); removeMutation.reset(); }, danger: true },
+          ]} /></td>
+        </tr>)}</tbody>
+      </table>{!rows.length && <div className="state-box"><strong>Nuk u gjetën aplikime</strong></div>}</div>}
     </section>
     {reading && <Modal title="Shënime" onClose={() => setReading(null)}><p className="full-text-content">{reading}</p><div className="modal-actions"><button className="primary-button" onClick={() => setReading(null)}>Mbyll</button></div></Modal>}
     {editing && <Modal side title="Ndrysho aplikimin" subtitle={`${editing.pack_name || 'Programi nuk është zgjedhur'} · ${editing.group_name || 'Grupi nuk është zgjedhur'}`} onClose={() => setEditing(null)}><form className="resource-form" onSubmit={(event) => { event.preventDefault(); editMutation.mutate(); }}>{editMutation.isError && <div className="form-error">{getApiError(editMutation.error)}</div>}<div className="form-grid"><label className="full">Shënime<textarea rows="5" value={editForm.notes} onChange={(event) => setEditForm({ ...editForm, notes: event.target.value })} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(null)}>Anulo</button><button className="primary-button" disabled={editMutation.isPending}>{editMutation.isPending ? 'Duke ruajtur…' : 'Ruaj ndryshimet'}</button></div></form></Modal>}

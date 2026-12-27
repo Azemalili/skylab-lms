@@ -18,6 +18,8 @@
   input:not([type="checkbox"], [type="radio"]), select, textarea { min-height: 42px; padding: 10px 12px; border: 1px solid var(--line-input); border-radius: 8px; color: var(--ink); background-color: #fff; box-shadow: none; font-size: 15px; font-weight: 400; line-height: 20px; }
   input:not([type="checkbox"], [type="radio"]), select:not([multiple]) { height: 42px; }
   select:not([multiple]) { appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235a6782' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 12px; background-repeat: no-repeat; }
+  select[multiple] { height: auto; padding: 5px; }
+  select[multiple] option { padding: 8px 9px; border-radius: 6px; }
   input:focus, select:focus, textarea:focus { border-color: var(--night); outline: 2px solid var(--night); outline-offset: 0; box-shadow: none; }
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--night); }
   input:disabled, select:disabled, .readonly-input { color: var(--ink-2); border-color: var(--hair-2); background-color: var(--well); }
@@ -114,16 +116,55 @@
 
   .selection-row, .role-editor-list > div, .assignment-list > div, .application-review > div { border: 1px solid var(--hair-2); border-radius: 10px; }
   .assignment-list > .schedule-assignment, .assignment-list > .subject-assignment { align-items: end; border: 0; }
+  .application-review > div { gap: 2px; padding: 12px 14px; background: var(--well); }
+  .application-review small { color: var(--ink-2); font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .application-review strong { color: var(--ink); font-size: 14px; }
   .add-role-row { border-radius: 10px; background: var(--well); }
   .icon-remove { height: 42px; border: 1px solid var(--hair-2); border-radius: 9px; color: var(--err); }
   .brand-month-picker { min-height: 42px; border: 1px solid var(--line-input); border-radius: 8px; background: #fff; box-shadow: none; }
   .brand-month-picker select { height: 42px; border: 0; border-left: 1px solid var(--hair-2); border-radius: 0; font-weight: 400; }
   .month-picker-icon { height: 100%; color: var(--night); background: var(--day-soft); }
   .month-picker-icon i { display: none; }
+  /* The "▦" character looks like a solid block at this size, so a drawn calendar stands in for it. */
+  .month-picker-icon b { width: 18px; height: 18px; overflow: hidden; color: transparent; background: var(--night); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='3.5' width='13' height='12' rx='2'/%3E%3Cpath d='M2.5 7.5h13M6 2v3M12 2v3'/%3E%3C/svg%3E"); }
 }
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
+
+/* For tables with many columns: every cell may wrap, so the last columns stay visible. */
+@media (min-width: 1025px) {
+  .app-shell .dense td { white-space: normal; }
+  .app-shell .dense .wrap-cell { min-width: 0; max-width: 240px; }
+  .app-shell .dense .status { white-space: nowrap; }
+}
+@media (min-width: 1025px) and (max-width: 1280px) {
+  .app-shell .dense :is(th, td) { padding-inline: 7px; }
+  .app-shell .dense :is(th, td):first-child { padding-left: 14px; }
+}
+
+/* Shorter tables stay tables on tablets; their cells wrap before the actions cover anything. */
+@media (min-width: 641px) and (max-width: 1280px) {
+  .app-shell .as-cards:not(.dense) td { white-space: normal; }
+  .app-shell .as-cards:not(.dense) .wrap-cell { min-width: 0; }
+  .app-shell .as-cards :is(.status, .row-actions button) { white-space: nowrap; }
+}
+
+/* On tablets a dense table becomes cards with four labelled values across. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .app-shell {
+    .panel:has(.dense) { overflow: visible; border: 0; }
+    .panel:has(.dense) .table-toolbar { padding: 0 0 14px; border: 0; }
+    .dense, .dense tbody { display: block; white-space: normal; }
+    .dense .wrap-cell { min-width: 0; max-width: none; }
+    .dense thead { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+    .dense tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 12px; padding: 14px 18px; border: 1px solid var(--hair-2); border-radius: 12px; }
+    .dense tbody tr:hover, .dense tbody tr:hover td { background: #fff; }
+    .dense :is(td, td:first-child) { height: auto; padding: 0; border: 0; }
+    .dense td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+    .dense td:has(> .row-actions) { position: static; grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--hair); }
+  }
+}
 
 @media (max-width: 1024px) {
   .app-shell {
@@ -157,6 +198,17 @@
     .as-cards td:last-child:has(.row-actions) { position: static; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--hair); }
     .as-cards td:has(> .row-actions:empty) { display: none; }
     .as-cards .row-actions { flex: 1; justify-content: space-between; }
+    .as-cards .row-more { margin-left: auto; }
     .wrap-cell { min-width: 0; max-width: none; }
+
+    /* Group form: each subject and each day takes two short lines, with its × at the top right. */
+    .assignment-list > .subject-assignment { grid-template-columns: minmax(0, 1fr) 44px; }
+    .assignment-list > .schedule-assignment { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
+    .assignment-list > :is(.subject-assignment, .schedule-assignment) + :is(.subject-assignment, .schedule-assignment) { margin-top: 6px; padding-top: 14px !important; border-top: 1px solid var(--hair) !important; }
+    .subject-assignment label:nth-child(2) { grid-column: 1 / -1; }
+    .schedule-assignment label:first-child { grid-column: 1 / -1; }
+    .schedule-assignment:has(.icon-remove) label:first-child { grid-column: 1 / 3; }
+    .schedule-assignment label:nth-child(3) { grid-column: 2 / -1; }
+    .assignment-list .icon-remove { grid-row: 1; grid-column: -2 / -1; width: 44px; }
   }
 }

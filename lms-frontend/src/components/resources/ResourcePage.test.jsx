@@ -25,9 +25,9 @@ const config = {
   fields: [],
 };
 
-const renderPage = () => {
+const renderPage = (settings = config) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><ResourcePage config={config} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><ResourcePage config={settings} /></QueryClientProvider>);
 };
 
 describe('ResourcePage destructive permissions', () => {
@@ -47,5 +47,18 @@ describe('ResourcePage destructive permissions', () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: /Më shumë veprime/ }));
     expect(screen.getByText('Hiq')).toBeInTheDocument();
+  });
+});
+
+describe('ResourcePage table layout', () => {
+  beforeEach(() => useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } }));
+
+  it('marks only a table with many columns as dense', async () => {
+    const columns = (count) => Array.from({ length: count }, (_, index) => ({ key: `field_${index}`, label: `Field ${index}` }));
+    const { unmount } = renderPage({ ...config, columns: columns(5) });
+    expect(await screen.findByRole('table')).not.toHaveClass('dense');
+    unmount();
+    renderPage({ ...config, columns: columns(6) });
+    expect(await screen.findByRole('table')).toHaveClass('as-cards', 'dense');
   });
 });

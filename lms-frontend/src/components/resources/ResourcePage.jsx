@@ -171,7 +171,7 @@ export default function ResourcePage({ config }) {
           <div className="state-box error"><strong>Nuk mund të ngarkoheshin {config.title.toLowerCase()}</strong><p>{getApiError(listQuery.error)}</p><button onClick={() => listQuery.refetch()}>Provo përsëri</button></div>
         ) : (
           <div className="table-wrap">
-            <table className="as-cards">
+            <table className={config.columns.length > 5 ? 'as-cards dense' : 'as-cards'}>
               <thead><tr>{config.columns.map((column) => <th key={column.key}>{column.label}</th>)}{canAct && <th />}</tr></thead>
               <tbody>
                 {rows.map((row) => (
