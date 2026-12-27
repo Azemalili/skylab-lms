@@ -15,14 +15,6 @@ class PackModel {
     return rows[0] || null;
   }
 
-  async create(locationId, name, track, ageMin, ageMax, basePrice, description, isActive) {
-    const [result] = await db.execute(
-      'INSERT INTO packs (location_id, name, track, age_min, age_max, base_price, description, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [locationId, name, track, ageMin, ageMax, basePrice, description, isActive]
-    );
-    return result.insertId;
-  }
-
   async updateById(id, locationId, name, track, ageMin, ageMax, basePrice, description, isActive) {
     const [result] = await db.execute(
       'UPDATE packs SET location_id=?, name=?, track=?, age_min=?, age_max=?, base_price=?, description=?, is_active=? WHERE id=?',

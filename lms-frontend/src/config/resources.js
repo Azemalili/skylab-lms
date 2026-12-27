@@ -1,4 +1,5 @@
 const activeField = { name: 'is_active', label: 'Statusi', type: 'checkbox', defaultValue: true, full: true };
+const isUsableProgram = (row) => row.is_active && !row.archived_at;
 
 export const resourceConfigs = {
   programs: {
@@ -17,8 +18,9 @@ export const resourceConfigs = {
       { name: 'age_min', label: 'Mosha minimale', type: 'number', min: 0, required: true },
       { name: 'age_max', label: 'Mosha maksimale', type: 'number', min: 0, required: true },
       { name: 'base_price', label: 'Çmimi bazë', type: 'number', min: 0, step: '0.01', required: true },
-      activeField,
+      { name: 'subject_ids', label: 'Lëndët', type: 'multiselect', reference: 'subjects', full: true },
     ],
+    references: [{ key: 'subjects', endpoint: '/subjects', label: (row) => row.name }],
   },
   generations: {
     endpoint: '/generation', title: 'Gjeneratat', singular: 'Gjenerata', eyebrow: 'Periudhat akademike',
@@ -31,13 +33,12 @@ export const resourceConfigs = {
     ],
     fields: [
       { name: 'name', label: 'Emri i gjeneratës', required: true, full: true },
-      { name: 'number', label: 'Numri i gjeneratës', type: 'number', required: true },
       { name: 'program_ids', label: 'Programet', type: 'multiselect', reference: 'programs', required: true, createOnly: true, full: true },
       { name: 'start_date', label: 'Data e fillimit', type: 'date', required: true },
       { name: 'end_date', label: 'Data e përfundimit', type: 'date', required: true },
       activeField,
     ],
-    references: [{ key: 'programs', endpoint: '/packs', label: (row) => row.name }],
+    references: [{ key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: isUsableProgram }],
   },
   subjects: {
     endpoint: '/subjects', title: 'Lëndët', singular: 'Lënda', eyebrow: 'Konfigurimi akademik',
@@ -67,7 +68,7 @@ export const resourceConfigs = {
     customForm: 'group-template',
     references: [
       { key: 'subjects', endpoint: '/subjects', label: (row) => row.name },
-      { key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: (row) => row.is_active && !row.archived_at },
+      { key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: isUsableProgram },
     ],
     displayName: (row) => row.name,
     columns: [

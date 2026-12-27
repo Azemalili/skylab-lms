@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { logout } from '../../api/authApi.js';
@@ -7,7 +7,13 @@ import { useAuthStore } from '../../store/authStore.js';
 import Logo from '../common/Logo.jsx';
 import NavigationIcon from './NavigationIcon.jsx';
 
+const MENU_HIDDEN_KEY = 'skylab-menu-hidden';
+
 export default function AppShell() {
+  const [menuHidden, setMenuHidden] = useState(() => localStorage.getItem(MENU_HIDDEN_KEY) === '1');
+  const hideButton = useRef(null);
+  const openButton = useRef(null);
+  const focusAfterToggle = useRef(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, activeContext, clearSession } = useAuthStore();
   const navigate = useNavigate();
@@ -19,8 +25,20 @@ export default function AppShell() {
     },
   });
 
+  useEffect(() => {
+    if (!focusAfterToggle.current) return;
+    focusAfterToggle.current = false;
+    (menuHidden ? openButton : hideButton).current?.focus();
+  }, [menuHidden]);
+
   if (!activeContext) return <Navigate to="/choose-context" replace />;
 
+  // On a computer. Tablets and phones open the menu from the bottom menu instead.
+  const toggleMenu = () => {
+    focusAfterToggle.current = true; // The button that was clicked disappears.
+    localStorage.setItem(MENU_HIDDEN_KEY, menuHidden ? '0' : '1');
+    setMenuHidden(!menuHidden);
+  };
   const go = (path) => (event) => {
     event.currentTarget.blur(); // Focus keeps the account menu open.
     setMobileOpen(false);
@@ -31,9 +49,21 @@ export default function AppShell() {
   );
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${menuHidden ? 'menu-hidden' : ''}`}>
+      {menuHidden && (
+        <button ref={openButton} type="button" className="menu-toggle menu-open" aria-label="Hap menynë" title="Hap menynë" onClick={toggleMenu}>
+          <NavigationIcon name="sidebar" />
+        </button>
+      )}
       <aside className={`sidebar ${mobileOpen ? 'is-open' : ''}`}>
-        <div className="sidebar-brand"><Logo official /></div>
+        <div className="sidebar-brand">
+          <Logo official />
+          {!menuHidden && (
+            <button ref={hideButton} type="button" className="menu-toggle" aria-label="Fshih menynë" title="Fshih menynë" onClick={toggleMenu}>
+              <NavigationIcon name="sidebar" />
+            </button>
+          )}
+        </div>
         <nav className="sidebar-nav" aria-label="Navigimi kryesor">
           <p className="nav-label">Hapësira e punës</p>
           {items.map((item) => (
