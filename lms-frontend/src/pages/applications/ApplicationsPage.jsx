@@ -58,7 +58,7 @@ export default function ApplicationsPage() {
           <td><RowActions name={`${row.student_first_name} ${row.student_last_name}`} actions={[
             row.status === 'pending' && { label: 'Prano', onClick: () => openAccept(row), primary: true, accent: true },
             row.status === 'pending' && { label: 'Ndrysho', onClick: () => openEdit(row) },
-            { label: 'Hiq', onClick: () => { setRemoving(row); removeMutation.reset(); }, danger: true },
+            { label: 'Hiq', onClick: () => { setRemoving(row); removeMutation.reset(); }, danger: true, primary: row.status !== 'pending' },
           ]} /></td>
         </tr>)}</tbody>
       </table>{!rows.length && <div className="state-box"><strong>Nuk u gjetën aplikime</strong></div>}</div>}

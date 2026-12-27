@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 const MENU_GAP = 6;
 
 /** One visible action per table row; the rest open from "⋯". Falsy entries are skipped.
- *  Per action: primary = the visible one, accent = filled button, danger = always in the menu. */
+ *  Per action: primary = the visible one, accent = filled button, danger = red, and in the menu unless it is primary. */
 export default function RowActions({ actions, name }) {
   const [place, setPlace] = useState(null);
   const trigger = useRef(null);
@@ -60,7 +60,7 @@ export default function RowActions({ actions, name }) {
 
   return (
     <div className="row-actions">
-      {main && <button type="button" className={main.accent ? 'accept' : undefined} onClick={main.onClick}>{main.label}</button>}
+      {main && <button type="button" className={main.accent ? 'accept' : main.danger ? 'delete' : undefined} onClick={main.onClick}>{main.label}</button>}
       {rest.length > 0 && (
         <button ref={trigger} type="button" className="row-more" aria-haspopup="menu" aria-expanded={isOpen} aria-label={`Më shumë veprime: ${name}`} onClick={toggle}>⋯</button>
       )}

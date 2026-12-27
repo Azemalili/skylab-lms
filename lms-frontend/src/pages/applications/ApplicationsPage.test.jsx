@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationsPage from './ApplicationsPage.jsx';
+import { removeApplication } from '../../api/resourceApi.js';
 import { useAuthStore } from '../../store/authStore.js';
 
 const application = (id, name, status, extra = {}) => ({
@@ -40,11 +41,14 @@ describe('ApplicationsPage', () => {
     expect(screen.getByRole('dialog', { name: 'Prano aplikimin' })).toBeInTheDocument();
   });
 
-  it('offers only remove once an application is decided', async () => {
+  it('shows remove directly on a rejected application and asks before removing it', async () => {
     const line = await row('Nora');
     expect(within(line).queryByText('Prano')).not.toBeInTheDocument();
-    await openMenu(line);
-    expect(menuItems()).toEqual(['Hiq']);
+    expect(within(line).queryByRole('button', { name: /Më shumë veprime/ })).not.toBeInTheDocument();
+    await userEvent.click(within(line).getByRole('button', { name: 'Hiq' }));
+    expect(removeApplication).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Të hiqet aplikimi?' })).getByRole('button', { name: /^Hiq/ }));
+    expect(removeApplication).toHaveBeenCalledWith(4);
   });
 
   it('leaves approved applications out of the table, the filters and the search', async () => {
