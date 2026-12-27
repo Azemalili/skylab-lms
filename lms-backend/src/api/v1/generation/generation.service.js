@@ -36,7 +36,6 @@ class GenerationService {
       {
         locationId: Number(body.location_id),
         name: body.name.trim(),
-        number: Number(body.number),
         startDate: body.start_date,
         endDate: body.end_date || null,
         isActive: body.is_active !== undefined ? Number(body.is_active) : 0,
@@ -71,7 +70,7 @@ class GenerationService {
       id,
       Number(body.location_id),
       body.name.trim(),
-      Number(body.number),
+      generation.number,
       body.start_date,
       body.end_date || null,
       body.is_active !== undefined ? Number(body.is_active) : 0

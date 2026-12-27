@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "test": "node database/program-generation-flow-test.js",
+    "test:programs": "node --test --test-reporter=spec database/program-subjects.test.js",
     "test:workflow": "node database/program-generation-flow-test.js",
     "start": "node server.js",
     "start:shared": "node --env-file=.env.filess server.js"

@@ -2,6 +2,9 @@
 const repository = require('./pack.repository');
 const { validateCreate, validateUpdate } = require('./pack.validator');
 
+/** Undefined means "not sent", so an edit leaves the program's subjects alone. */
+const subjectIdsFrom = (body) => body.subject_ids && [...new Set(body.subject_ids.map(Number))];
+
 class PackService {
   async list(query) {
     return repository.findAll(query.location_id || null, query.include_archived === '1');
@@ -25,11 +28,14 @@ class PackService {
       throw err;
     }
 
-    const id = await repository.create(
-      Number(body.location_id), body.name.trim(), '', Number(body.age_min),
-      Number(body.age_max), Number(body.base_price), null,
-      body.is_active !== undefined ? Number(body.is_active) : 1
-    );
+    const id = await repository.createWithSubjects({
+      locationId: Number(body.location_id),
+      name: body.name.trim(),
+      ageMin: Number(body.age_min),
+      ageMax: Number(body.age_max),
+      basePrice: Number(body.base_price),
+      isActive: body.is_active !== undefined ? Number(body.is_active) : 1,
+    }, subjectIdsFrom(body));
 
     return { id, message: 'Pack created.' };
   }
@@ -53,13 +59,14 @@ class PackService {
       err.statusCode = 422;
       throw err;
     }
-    await repository.updateBasic(id, {
+    await repository.updateWithSubjects(id, {
+      locationId: Number(pack.location_id),
       name: body.name.trim(),
       ageMin: Number(body.age_min),
       ageMax: Number(body.age_max),
       basePrice: Number(body.base_price),
-      isActive: body.is_active !== undefined ? Number(body.is_active) : 1,
-    });
+      isActive: body.is_active !== undefined ? Number(body.is_active) : Number(pack.is_active),
+    }, subjectIdsFrom(body));
 
     return { message: 'Pack updated.' };
   }
