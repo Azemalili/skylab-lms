@@ -8,6 +8,6 @@ export default function TableFilters({ defs, filters, options, count, onChange }
       {options[key].map((option) => <option key={option} value={option}>{option}</option>)}
     </select>)}
     {isFiltered(filters) && <button type="button" className="secondary-button" onClick={() => onChange(Object.fromEntries(Object.keys(filters).map((key) => [key, ''])))}>Pastro filtrat</button>}
-    <span className="result-count">{count} regjistrime</span>
+    <span className="result-count">{count} {count === 1 ? 'regjistrim' : 'regjistrime'}</span>
   </div>;
 }

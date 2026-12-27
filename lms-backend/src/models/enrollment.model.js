@@ -6,6 +6,11 @@ class EnrollmentModel {
     let sql = `
       SELECT e.*,
              s.first_name, s.last_name,
+             (e.scholarship > 0 OR COALESCE(s.scholarship, 0) > 0) AS has_scholarship,
+             (SELECT MAX(c.level) FROM curriculum_unlocks cu
+              JOIN curriculum c ON c.id = cu.curriculum_id
+              WHERE cu.group_id = g.id AND c.location_id = g.location_id
+                AND c.pack_id = g.pack_id) AS current_level,
              gg.number AS gjenerata_number,
              g.name    AS group_name,
              p.name    AS pack_name
@@ -53,8 +58,8 @@ class EnrollmentModel {
     return rows[0] || null;
   }
 
-  async create(data) {
-    const [result] = await db.execute(
+  async create(data, connection = db) {
+    const [result] = await connection.execute(
       `INSERT INTO enrollments
          (student_id, gjenerata_id, group_id, pack_id,
           base_amount, discount_amount, discount_reason,

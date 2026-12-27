@@ -61,7 +61,7 @@ describe('ApplicationsPage', () => {
     expect(names()).toEqual(['Bleon']);
     await userEvent.click(status('Refuzuar'));
     expect(names()).toEqual(['Nora']);
-    expect(screen.getByText('1 regjistrime')).toBeInTheDocument();
+    expect(screen.getByText('1 regjistrim')).toBeInTheDocument();
   });
 
   it('offers the generations, programs and groups found in the applications', async () => {

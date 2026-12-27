@@ -17,7 +17,7 @@ class EnrollmentService {
     return row;
   }
 
-  async create(body) {
+  async create(body, previousId = null) {
     const error = validateCreate(body);
     if (error) {
       const err = new Error(error);
@@ -33,21 +33,6 @@ class EnrollmentService {
       err.statusCode = 422;
       throw err;
     }
-    if (!await repository.validPlacement(
-      Number(body.gjenerata_id), Number(body.pack_id), Number(body.group_id)
-    )) {
-      const err = new Error('The selected group is incompatible with this generation/program or is full.');
-      err.statusCode = 422;
-      throw err;
-    }
-
-    const activeEnrollment = await repository.checkActiveEnrollment(body.student_id, body.group_id);
-    if (activeEnrollment) {
-      const err = new Error('Student already has an active enrollment in this group.');
-      err.statusCode = 409;
-      throw err;
-    }
-
     const data = {
       student_id: Number(body.student_id),
       gjenerata_id: Number(body.gjenerata_id),
@@ -63,8 +48,7 @@ class EnrollmentService {
       completed_at: body.completed_at || null,
     };
 
-    const id = await repository.create(data);
-    return { id, message: 'Enrollment created.' };
+    return repository.place(data, previousId);
   }
 
   async update(id, body) {
@@ -75,11 +59,15 @@ class EnrollmentService {
       throw err;
     }
 
-    const exists = await repository.checkExists(id);
-    if (!exists) {
-      const err = new Error('Enrollment not found.');
-      err.statusCode = 404;
-      throw err;
+    const current = await this.show(id);
+    if (Number(current.student_id) !== Number(body.student_id)) {
+      throw Object.assign(new Error('Cannot change the student of an enrollment.'), { statusCode: 409 });
+    }
+    if (Number(current.gjenerata_id) !== Number(body.gjenerata_id)) {
+      return this.create(body, Number(id));
+    }
+    if (Number(current.pack_id) !== Number(body.pack_id) || Number(current.group_id) !== Number(body.group_id)) {
+      return this.create({ ...current, ...body, completed_at: body.completed_at ?? null });
     }
 
     const base = parseFloat(body.base_amount);

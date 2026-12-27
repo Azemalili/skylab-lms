@@ -10,12 +10,12 @@ class LocationRepository {
     return LocationModel.findById(id);
   }
 
-  async create(name, address, phone, isActive) {
-    return LocationModel.create(name, address, phone, isActive);
+  async create(name, address, phone, isActive, timeZone) {
+    return LocationModel.create(name, address, phone, isActive, timeZone);
   }
 
-  async updateById(id, name, address, phone, isActive) {
-    return LocationModel.updateById(id, name, address, phone, isActive);
+  async updateById(id, name, address, phone, isActive, timeZone) {
+    return LocationModel.updateById(id, name, address, phone, isActive, timeZone);
   }
 
   async deleteById(id) {

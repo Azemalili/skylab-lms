@@ -1,5 +1,7 @@
 const db = require('../../../config/database');
 
+const registrationOpen = 'gen.is_active=1 AND gen.start_date <= ? AND (gen.end_date IS NULL OR gen.end_date >= ?)';
+
 class PortalRepository {
   async profile(table, userId, locationId) {
     const [rows] = await db.execute(
@@ -91,40 +93,40 @@ class PortalRepository {
     return Promise.all(rows.map((student) => this.studentRecords(student)));
   }
 
-  async activeGenerations(locationId) {
+  async activeGenerations(locationId, day) {
     const [rows] = await db.execute(
       `SELECT id, name, number, start_date, end_date
-       FROM gjenerata WHERE location_id = ? AND is_active = 1
+       FROM gjenerata gen WHERE location_id = ? AND ${registrationOpen}
        ORDER BY start_date DESC`,
-      [locationId]
+      [locationId, day, day]
     );
     return rows;
   }
 
-  async applicationOptions(locationId) {
+  async applicationOptions(locationId, day) {
     const [rows] = await db.execute(
       `SELECT gp.gjenerata_id, p.id AS pack_id, p.name AS pack_name,
               p.age_min, p.age_max, p.base_price,
               g.id AS group_id, g.name AS group_name, g.max_students, g.schedule,
-              pgt.schedule_json, pgt.active_from_month, pgt.active_to_month,
+              CASE WHEN g.schedule <=> pgt.schedule THEN pgt.schedule_json END AS schedule_json, pgt.active_from_month, pgt.active_to_month,
               (SELECT COUNT(*) FROM enrollments e WHERE e.group_id=g.id AND e.status='active') AS enrolled_count
        FROM generation_programs gp
-       JOIN gjenerata gen ON gen.id=gp.gjenerata_id AND gen.location_id=? AND gen.is_active=1
+       JOIN gjenerata gen ON gen.id=gp.gjenerata_id AND gen.location_id=? AND ${registrationOpen}
        JOIN packs p ON p.id=gp.pack_id AND p.is_active=1 AND p.archived_at IS NULL
        JOIN \`groups\` g ON g.gjenerata_id=gp.gjenerata_id AND g.pack_id=p.id AND g.is_active=1
        LEFT JOIN program_group_templates pgt ON pgt.id=g.template_group_id
        ORDER BY p.name, g.name`,
-      [locationId]
+      [locationId, day, day]
     );
     const [subjects] = await db.execute(
       `SELECT gp.gjenerata_id, gp.pack_id, s.id, s.name
        FROM generation_programs gp
-       JOIN gjenerata gen ON gen.id=gp.gjenerata_id AND gen.location_id=? AND gen.is_active=1
+       JOIN gjenerata gen ON gen.id=gp.gjenerata_id AND gen.location_id=? AND ${registrationOpen}
        JOIN \`groups\` g ON g.gjenerata_id=gp.gjenerata_id AND g.pack_id=gp.pack_id
        JOIN teacher_groups tg ON tg.group_id=g.id
        JOIN subjects s ON s.id=tg.subject_id
        GROUP BY gp.gjenerata_id, gp.pack_id, s.id, s.name ORDER BY s.name`,
-      [locationId]
+      [locationId, day, day]
     );
     const programs = new Map();
     for (const row of rows) {
@@ -284,10 +286,10 @@ class PortalRepository {
     return rows[0] || null;
   }
 
-  async activeGeneration(generationId, locationId) {
+  async activeGeneration(generationId, locationId, day) {
     const [rows] = await db.execute(
-      'SELECT id FROM gjenerata WHERE id=? AND location_id=? AND is_active=1',
-      [generationId, locationId]
+      `SELECT id FROM gjenerata gen WHERE id=? AND location_id=? AND ${registrationOpen}`,
+      [generationId, locationId, day, day]
     );
     return rows[0] || null;
   }
