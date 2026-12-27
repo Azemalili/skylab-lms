@@ -10,7 +10,7 @@ const application = (id, name, status) => ({
   generation_number: 13, pack_id: 1, pack_name: 'Robotikë', group_id: 1, group_name: 'Grupi A', base_price: 4500, notes: null, created_at: '2026-12-10',
 });
 vi.mock('../../api/resourceApi.js', () => ({
-  listResource: vi.fn(() => Promise.resolve([application(1, 'Ardit', 'pending'), application(2, 'Bleon', 'accepted')])),
+  listResource: vi.fn(() => Promise.resolve([application(1, 'Ardit', 'pending'), application(2, 'Bleon', 'approved')])),
   acceptApplication: vi.fn(), removeApplication: vi.fn(), updateApplication: vi.fn(),
 }));
 

@@ -26,7 +26,9 @@ apiClient.interceptors.response.use(
   }
 );
 
-export const getApiError = (error, fallback = 'Diçka shkoi keq.') =>
-  error?.response?.data?.message || error?.message || fallback;
+export const getApiError = (error, fallback = 'Diçka shkoi keq.') => {
+  if (error?.isAxiosError && !error.response) return 'Nuk ka lidhje me serverin. Kontrolloni internetin dhe provoni përsëri.';
+  return error?.response?.data?.message || fallback;
+};
 
 export default apiClient;

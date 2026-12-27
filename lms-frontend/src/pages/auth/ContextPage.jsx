@@ -29,13 +29,13 @@ export default function ContextPage() {
       <Logo official />
       <div className="context-card">
         <span className="eyebrow">Zgjidhni hapësirën e punës</span>
-        <h1>How are you working today?</h1>
+        <h1>Si do të punoni sot?</h1>
         <p>Mjetet dhe informacionet do të përshtaten me degën dhe rolin që zgjidhni.</p>
         <div className="context-list">
           {(user?.roles || []).map((context) => (
             <button key={`${context.role}-${context.location_id}`} onClick={() => choose(context)}>
               <span className="context-orb">{context.role.charAt(0).toUpperCase()}</span>
-              <span><strong>{roleLabels[context.role]}</strong><small>{context.location_id ? `Branch #${context.location_id}` : 'Të gjitha degët e SkyLab'}</small></span>
+              <span><strong>{roleLabels[context.role]}</strong><small>{context.location_id ? `Dega #${context.location_id}` : 'Të gjitha degët e SkyLab'}</small></span>
               <b>→</b>
             </button>
           ))}

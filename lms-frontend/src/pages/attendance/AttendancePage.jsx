@@ -5,9 +5,9 @@ import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
 import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
+import { attendanceLabel } from '../../utils/labels.js';
 
 const today = new Date().toISOString().slice(0, 10);
-const attendanceLabel = { present: 'I pranishëm', absent: 'Mungon', late: 'Me vonesë' };
 
 export default function AttendancePage() {
   const context = useAuthStore((state) => state.activeContext);
@@ -50,7 +50,7 @@ export default function AttendancePage() {
     }))),
     onSuccess: () => {
       setDraft({});
-      setMessage('Attendance saved successfully.');
+      setMessage('Vijueshmëria u ruajt me sukses.');
       queryClient.invalidateQueries({ queryKey: ['attendance', locationId, contextRole, groupId, subjectId, date] });
     },
   });
@@ -71,13 +71,13 @@ export default function AttendancePage() {
               {students.map((student) => (
                 <div className="attendance-row" key={student.student_id}>
                   <span className="student-name"><span className="avatar">{student.first_name.charAt(0)}</span><strong>{student.first_name} {student.last_name}</strong></span>
-                  <div className="segmented">{['present', 'absent', 'late'].map((status) => <button key={status} className={selection(student.student_id) === status ? `selected ${status}` : ''} onClick={() => setDraft({ ...draft, [student.student_id]: status })}>{attendanceLabel[status]}</button>)}</div>
+                  <div className="segmented">{['present', 'absent', 'late'].map((status) => <button key={status} className={selection(student.student_id) === status ? `selected ${status}` : ''} onClick={() => setDraft({ ...draft, [student.student_id]: status })}>{attendanceLabel(status)}</button>)}</div>
                   <input placeholder="Shënime opsionale" value={notes(student.student_id)} onChange={(event) => setDraft({ ...draft, [`${student.student_id}:notes`]: event.target.value })} />
                 </div>
               ))}
               {students.length === 0 && <div className="state-box"><strong>Nuk ka nxënës aktivë në këtë grup</strong><p>Krijoni regjistrimet para se të shënoni vijueshmërinë.</p></div>}
             </div>
-            {students.length > 0 && <div className="panel-footer"><span>{students.length} students</span><button className="primary-button" disabled={!subjectId || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Duke ruajtur…' : 'Save attendance'}</button></div>}
+            {students.length > 0 && <div className="panel-footer"><span>{students.length} nxënës</span><button className="primary-button" disabled={!subjectId || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Duke ruajtur…' : 'Ruaj vijueshmërinë'}</button></div>}
           </>
         )}
       </section>

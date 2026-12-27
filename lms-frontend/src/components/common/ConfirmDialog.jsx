@@ -8,7 +8,7 @@ export default function ConfirmDialog({
   onConfirm,
   onClose,
   confirmLabel = 'Hiq',
-  busyLabel = 'Removing…',
+  busyLabel = 'Duke hequr…',
   confirmClassName = 'danger-button',
 }) {
   return (

@@ -25,7 +25,7 @@ export default function OverviewPage() {
     { value: students.filter((row) => row.is_active).length, label: 'Nxënës aktivë', note: 'Regjistrimet aktuale të nxënësve' },
     { value: groups.filter((row) => row.is_active).length, label: 'Grupe aktive', note: 'Aktive në këtë degë' },
     { value: enrollments.filter((row) => row.status === 'active').length, label: 'Regjistrime aktive', note: 'Nxënës të regjistruar aktualisht' },
-    { value: payments.length, label: 'Regjistrimet e pagesave', note: `${payments.reduce((sum, row) => sum + Number(row.amount || 0), 0).toLocaleString()} MKD received` },
+    { value: payments.length, label: 'Regjistrimet e pagesave', note: `${payments.reduce((sum, row) => sum + Number(row.amount || 0), 0).toLocaleString()} MKD të pranuara` },
   ];
   return (
     <>

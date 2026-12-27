@@ -15,12 +15,12 @@ vi.mock('../api/resourceApi.js', () => ({ listResource: vi.fn((endpoint) => Prom
 it('shows the same four numbers and welcome text', async () => {
   useAuthStore.setState({ activeContext: { role: 'administrator', location_id: 1 } });
   render(<QueryClientProvider client={new QueryClient()}><OverviewPage /></QueryClientProvider>);
-  await screen.findByText('750 MKD received');
+  await screen.findByText('750 MKD të pranuara');
   const cell = (label) => screen.getByText(label).closest('article').textContent;
   expect(cell('Nxënës aktivë')).toBe('2Nxënës aktivëRegjistrimet aktuale të nxënësve');
   expect(cell('Grupe aktive')).toBe('1Grupe aktiveAktive në këtë degë');
   expect(cell('Regjistrime aktive')).toBe('3Regjistrime aktiveNxënës të regjistruar aktualisht');
-  expect(cell('Regjistrimet e pagesave')).toBe('4Regjistrimet e pagesave750 MKD received');
+  expect(cell('Regjistrimet e pagesave')).toBe('4Regjistrimet e pagesave750 MKD të pranuara');
   expect(screen.getByRole('heading', { name: 'Mirëdita' })).toBeInTheDocument();
   expect(screen.getByText('Administrator')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Hapësira juaj SkyLab është e lidhur.' })).toBeInTheDocument();

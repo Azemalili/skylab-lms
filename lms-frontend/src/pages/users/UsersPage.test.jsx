@@ -19,7 +19,7 @@ const renderAs = async (role) => {
 describe('UsersPage', () => {
   it('opens the roles panel straight from the row for a branch administrator', async () => {
     const row = await renderAs('admin');
-    const button = within(row).getByRole('button', { name: 'Edit arta@skylab.test' });
+    const button = within(row).getByRole('button', { name: 'Ndrysho arta@skylab.test' });
     expect(button.closest('.row-actions')).not.toBeNull();
     await userEvent.click(button);
     expect(screen.getByRole('dialog', { name: 'Rolet për Arta Dema' })).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('UsersPage', () => {
 
   it('names every value for the phone cards and gives other roles no action', async () => {
     const row = await renderAs('administrator');
-    expect([...row.querySelectorAll('td[data-label]')].map((cell) => cell.dataset.label)).toEqual(['User', 'Rolet në degë', 'Statusi', 'Hyrja e fundit']);
+    expect([...row.querySelectorAll('td[data-label]')].map((cell) => cell.dataset.label)).toEqual(['Përdoruesi', 'Rolet në degë', 'Statusi', 'Hyrja e fundit']);
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 });

@@ -12,7 +12,7 @@ import Spinner from '../../components/common/Spinner.jsx';
 
 const schema = z.object({
   email: z.string().email('Shkruani një adresë të vlefshme emaili.'),
-  password: z.string().min(1, 'Password është i detyrueshëm.'),
+  password: z.string().min(1, 'Fjalëkalimi është i detyrueshëm.'),
 });
 
 export default function LoginPage() {
@@ -43,7 +43,7 @@ export default function LoginPage() {
   });
 
   useEffect(() => {
-    document.title = 'Sign in · SkyLab LMS';
+    document.title = 'Hyrja · SkyLab LMS';
   }, []);
 
   if (token) return <Navigate to="/overview" replace />;
@@ -81,20 +81,20 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit((data) => mutation.mutate(data))} noValidate>
             <label>
-              Email address
-              <input type="email" autoComplete="email" placeholder="you@skylab.mk" {...register('email')} />
+              Adresa e emailit
+              <input type="email" autoComplete="email" placeholder="emri@skylab.mk" {...register('email')} />
               {errors.email && <span className="field-error">{errors.email.message}</span>}
             </label>
             <label>
-              Password
+              Fjalëkalimi
               <input type="password" autoComplete="current-password" placeholder="Shkruani fjalëkalimin" {...register('password')} />
               {errors.password && <span className="field-error">{errors.password.message}</span>}
             </label>
             <button className="primary-button wide" type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? <><Spinner /> Signing in…</> : 'Hyr'}
+              {mutation.isPending ? <><Spinner /> Duke hyrë…</> : 'Hyr'}
             </button>
           </form>
-          <p className="auth-help">Having trouble signing in? <a href="mailto:lms@skylab.mk">Kontaktoni mbështetjen</a></p>
+          <p className="auth-help">Keni vështirësi me hyrjen? <a href="mailto:lms@skylab.mk">Kontaktoni mbështetjen</a></p>
         </div>
       </section>
     </div>

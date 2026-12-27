@@ -27,7 +27,7 @@ const open = (current = null) => {
 };
 const choose = (name) => userEvent.selectOptions(screen.getByLabelText('Shto në një program'), name);
 const addSubject = async (name) => {
-  await userEvent.click(screen.getByRole('button', { name: '+ Add subject' }));
+  await userEvent.click(screen.getByRole('button', { name: '+ Shto lëndë' }));
   await userEvent.selectOptions(screen.getAllByLabelText('Lënda').at(-1), name);
 };
 

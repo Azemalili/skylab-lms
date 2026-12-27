@@ -12,6 +12,7 @@ import ResourceForm from './ResourceForm.jsx';
 import SubjectTutorsForm from './SubjectTutorsForm.jsx';
 import GroupTemplateForm from './GroupTemplateForm.jsx';
 import { formatDate } from '../../utils/date.js';
+import { scheduleText } from '../../utils/labels.js';
 
 const valueAt = (row, column) => {
   const value = column.render ? column.render(row) : row[column.key];
@@ -19,7 +20,7 @@ const valueAt = (row, column) => {
   if (column.type === 'money' && value !== null && value !== undefined) {
     return `${Number(value).toLocaleString()} MKD`;
   }
-  if (column.type === 'boolean') return <span className={`status ${value ? 'active' : 'inactive'}`}>{value ? 'Aktiv' : 'Noaktiv'}</span>;
+  if (column.type === 'boolean') return <span className={`status ${value ? 'active' : 'inactive'}`}>{value ? 'Aktiv' : 'Joaktiv'}</span>;
   return value ?? '—';
 };
 
@@ -114,7 +115,7 @@ export default function ResourcePage({ config }) {
       await queryClient.invalidateQueries({ queryKey: ['parent-portal'] });
       setLinking(null);
       setParentLink({ parentId: '', relation: 'guardian' });
-      setToast('Student u lidh me prindin.');
+      setToast('Nxënësi u lidh me prindin.');
       window.setTimeout(() => setToast(''), 2500);
     },
   });
@@ -131,7 +132,7 @@ export default function ResourcePage({ config }) {
       queryClient.invalidateQueries({ queryKey: ['subject-tutors', subjectId] });
       queryClient.invalidateQueries({ queryKey: key });
       setManagingTutors(null);
-      setToast('Teachers e kualifikuar u ruajtën.');
+      setToast('Mësimdhënësit e kualifikuar u ruajtën.');
     },
   });
 
@@ -139,7 +140,7 @@ export default function ResourcePage({ config }) {
     const term = search.toLowerCase();
     return (listQuery.data || []).filter((row) =>
       (!canArchive || Boolean(row.archived_at) === showArchived) && config.searchKeys.some((keyName) =>
-        String(row[keyName] ?? '').toLowerCase().includes(term)
+        (keyName === 'schedule' ? scheduleText(row.schedule) : String(row[keyName] ?? '')).toLowerCase().includes(term)
       )
     );
   }, [listQuery.data, search, config.searchKeys, canArchive, showArchived]);
@@ -156,12 +157,12 @@ export default function ResourcePage({ config }) {
   return (
     <>
       <PageHeading eyebrow={config.eyebrow} title={config.title} description={config.description}>
-        {canWrite && <button className="primary-button" onClick={openCreate}>+ Add {config.singular.toLowerCase()}</button>}
+        {canWrite && <button className="primary-button" onClick={openCreate}>+ Shto {config.addName}</button>}
       </PageHeading>
       {toast && <div className="toast">{toast}</div>}
       <section className="panel">
         <div className="table-toolbar">
-          <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${config.title.toLowerCase()}`} /></label>
+          <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Kërko te ${config.title.toLowerCase()}`} /></label>
           {canArchive && <div className="archive-tabs"><button type="button" className={!showArchived ? 'active' : ''} onClick={() => setShowArchived(false)}>Aktuale</button><button type="button" className={showArchived ? 'active' : ''} onClick={() => setShowArchived(true)}>Arkivo</button></div>}
           <span className="result-count">{rows.length} regjistrime</span>
         </div>
@@ -200,7 +201,7 @@ export default function ResourcePage({ config }) {
       </section>
 
       {showForm && (
-        <Modal title={`${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={config.customForm === 'group-template'} side>
+        <Modal title={editing ? `Ndrysho ${config.editName}` : `Shto ${config.addName}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={config.customForm === 'group-template'} side>
           {config.customForm === 'group-template' ? <GroupTemplateForm
             record={editing}
             locationId={locationId}
@@ -220,8 +221,8 @@ export default function ResourcePage({ config }) {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Remove ${config.singular.toLowerCase()}?`}
-          message={`This will remove “${config.displayName(deleting)}”. The backend will protect records that are still in use.`}
+          title={`Të hiqet ${config.singular.toLowerCase()}?`}
+          message={`Kjo do të heqë “${config.displayName(deleting)}”. Nëse është ende në përdorim, sistemi nuk do ta lejojë heqjen.`}
           error={deleteMutation.isError ? getApiError(deleteMutation.error) : ''}
           busy={deleteMutation.isPending}
           onConfirm={() => deleteMutation.mutate()}
@@ -229,8 +230,8 @@ export default function ResourcePage({ config }) {
         />
       )}
       {archiving && <ConfirmDialog
-        title={`${archiving.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'} ${config.singular.toLowerCase()}?`}
-        message={archiving.archived_at ? `This will unarchive “${config.displayName(archiving)}”, mark it active, and return it to the current list.` : `This will archive “${config.displayName(archiving)}” and mark it inactive without deleting its data.`}
+        title={archiving.archived_at ? `Të rikthehet ${config.singular.toLowerCase()} nga arkivi?` : `Të arkivohet ${config.singular.toLowerCase()}?`}
+        message={archiving.archived_at ? `“${config.displayName(archiving)}” do të bëhet përsëri aktiv dhe do të kthehet te lista aktuale.` : `“${config.displayName(archiving)}” do të arkivohet dhe do të bëhet joaktiv. Të dhënat nuk fshihen.`}
         error={archiveMutation.isError ? getApiError(archiveMutation.error) : ''}
         busy={archiveMutation.isPending}
         confirmLabel={archiving.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'}
@@ -257,7 +258,7 @@ export default function ResourcePage({ config }) {
                     {(references.parents || []).map((parent) => <option key={parent.id} value={parent.id}>{parent.label}</option>)}
                   </select>
                 </label>
-                <label className="full">Relationship
+                <label className="full">Lidhja familjare
                   <select value={parentLink.relation} onChange={(event) => setParentLink({ ...parentLink, relation: event.target.value })} required>
                     <option value="father">Babai</option>
                     <option value="mother">Nëna</option>
@@ -268,7 +269,7 @@ export default function ResourcePage({ config }) {
             )}
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={() => setLinking(null)}>Anulo</button>
-              <button className="primary-button" disabled={!parentLink.parentId || linkParentMutation.isPending}>{linkParentMutation.isPending ? 'Linking…' : 'Link parent'}</button>
+              <button className="primary-button" disabled={!parentLink.parentId || linkParentMutation.isPending}>{linkParentMutation.isPending ? 'Duke lidhur…' : 'Lidh me prindin'}</button>
             </div>
           </form>
         </Modal>

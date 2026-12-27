@@ -1,8 +1,4 @@
-const displayDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
+export const monthNames = ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'];
 
 export const formatDate = (value, fallback = 'Nuk është dhënë') => {
   if (!value) return fallback;
@@ -10,5 +6,6 @@ export const formatDate = (value, fallback = 'Nuk është dhënë') => {
     ? `${value}T00:00:00`
     : value;
   const date = new Date(normalized);
-  return Number.isNaN(date.getTime()) ? fallback : displayDate.format(date);
+  // Chrome has no Albanian dates (it falls back to English), so the month comes from our own list.
+  return Number.isNaN(date.getTime()) ? fallback : `${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
 };

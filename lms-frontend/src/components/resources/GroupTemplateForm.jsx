@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getApiError } from '../../api/apiClient.js';
 import MonthPicker from '../common/MonthPicker.jsx';
+import { dayLabel, dayNames } from '../../utils/labels.js';
 
-const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const blankSchedule = () => ({ day: '', start_time: '', end_time: '' });
 
 const normalizeSchedule = (items) => items.map((item) => ({
@@ -69,10 +69,10 @@ export default function GroupTemplateForm({ record, locationId, mutation, subjec
     {mutation.isError && <div className="form-error">{getApiError(mutation.error)}</div>}
     <div className="form-grid">
       <label>Emri i grupit<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-      <label>Maximum students<input required type="number" min="1" value={form.max_students} onChange={(e) => setForm({ ...form, max_students: Number(e.target.value) })} /></label>
-      <label className="full">Shto në një program<select value={form.pack_id} onChange={(e) => chooseProgram(e.target.value)}><option value="">Zgjidhni programin</option>{record?.pack_id && !programs.some((program) => Number(program.id) === Number(record.pack_id)) && <option value={record.pack_id}>{record.pack_name || 'Currently assigned program'}</option>}{programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}</select></label>
-      <label>Active from<MonthPicker label="Active from" value={form.active_from_month} onChange={(value) => setForm({ ...form, active_from_month: value, active_to_month: form.active_to_month && form.active_to_month < value ? value : form.active_to_month })} /></label>
-      <label>Active until<MonthPicker label="Active until" value={form.active_to_month} minValue={form.active_from_month} onChange={(value) => setForm({ ...form, active_to_month: value })} /></label>
+      <label>Numri maksimal i nxënësve<input required type="number" min="1" value={form.max_students} onChange={(e) => setForm({ ...form, max_students: Number(e.target.value) })} /></label>
+      <label className="full">Shto në një program<select value={form.pack_id} onChange={(e) => chooseProgram(e.target.value)}><option value="">Zgjidhni programin</option>{record?.pack_id && !programs.some((program) => Number(program.id) === Number(record.pack_id)) && <option value={record.pack_id}>{record.pack_name || 'Programi i caktuar aktualisht'}</option>}{programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}</select></label>
+      <label>Aktiv nga<MonthPicker label="Aktiv nga" value={form.active_from_month} onChange={(value) => setForm({ ...form, active_from_month: value, active_to_month: form.active_to_month && form.active_to_month < value ? value : form.active_to_month })} /></label>
+      <label>Aktiv deri<MonthPicker label="Aktiv deri" value={form.active_to_month} minValue={form.active_from_month} onChange={(value) => setForm({ ...form, active_to_month: value })} /></label>
     </div>
     <div className="assignment-list">
       <strong>Lëndët dhe mësimdhënësit</strong>
@@ -84,19 +84,19 @@ export default function GroupTemplateForm({ record, locationId, mutation, subjec
           <button type="button" className="icon-remove" aria-label="Hiq lëndën" onClick={() => setForm({ ...form, subjects: form.subjects.filter((_, i) => i !== index) })}>×</button>
         </div>;
       })}
-      <button type="button" className="secondary-button compact" onClick={() => setForm({ ...form, subjects: [...form.subjects, { subject_id: '', tutor_user_id: '' }] })}>+ Add subject</button>
+      <button type="button" className="secondary-button compact" onClick={() => setForm({ ...form, subjects: [...form.subjects, { subject_id: '', tutor_user_id: '' }] })}>+ Shto lëndë</button>
     </div>
     <div className="assignment-list">
       <strong>Orari</strong>
       {form.schedule_days.map((item, index) => <div className="schedule-assignment" key={index}>
-        <label>Dita<select required value={item.day} onChange={(e) => updateSchedule(index, { day: e.target.value })}><option value="">Zgjidhni ditën</option>{days.filter((day) => day === item.day || !form.schedule_days.some((entry) => entry.day === day)).map((day) => <option key={day}>{day}</option>)}</select></label>
-        <label>Session starts<input required type="time" value={item.start_time} onChange={(e) => updateSchedule(index, { start_time: e.target.value })} /></label>
-        <label>Session ends<input required type="time" min={item.start_time || undefined} value={item.end_time} onChange={(e) => updateSchedule(index, { end_time: e.target.value })} /></label>
+        <label>Dita<select required value={item.day} onChange={(e) => updateSchedule(index, { day: e.target.value })}><option value="">Zgjidhni ditën</option>{dayNames.filter((day) => day === item.day || !form.schedule_days.some((entry) => entry.day === day)).map((day) => <option key={day} value={day}>{dayLabel(day)}</option>)}</select></label>
+        <label>Fillimi i seancës<input required type="time" value={item.start_time} onChange={(e) => updateSchedule(index, { start_time: e.target.value })} /></label>
+        <label>Përfundimi i seancës<input required type="time" min={item.start_time || undefined} value={item.end_time} onChange={(e) => updateSchedule(index, { end_time: e.target.value })} /></label>
         {index > 0 && <button type="button" className="icon-remove" aria-label="Hiq ditën" onClick={() => setForm({ ...form, schedule_days: form.schedule_days.filter((_, i) => i !== index) })}>×</button>}
       </div>)}
-      {form.schedule_days.length < 7 && <button type="button" className="secondary-button compact" onClick={() => setForm({ ...form, schedule_days: [...form.schedule_days, blankSchedule()] })}>+ Add day</button>}
+      {form.schedule_days.length < 7 && <button type="button" className="secondary-button compact" onClick={() => setForm({ ...form, schedule_days: [...form.schedule_days, blankSchedule()] })}>+ Shto ditë</button>}
     </div>
-    <label><span className="check-control"><input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked ? 1 : 0 })} /><span>Active group</span></span></label>
+    <label><span className="check-control"><input type="checkbox" checked={Boolean(form.is_active)} onChange={(e) => setForm({ ...form, is_active: e.target.checked ? 1 : 0 })} /><span>Grup aktiv</span></span></label>
     <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Anulo</button><button className="primary-button" disabled={mutation.isPending}>{mutation.isPending ? 'Duke ruajtur…' : record ? 'Ruaj ndryshimet' : 'Krijo grupin'}</button></div>
   </form>;
 }

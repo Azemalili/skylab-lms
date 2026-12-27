@@ -33,8 +33,8 @@ describe('AppShell', () => {
       'Përmbledhje', 'Aplikimet', 'Gjeneratat', 'Programet', 'Lëndët', 'Grupet', 'Vijueshmëria',
       'Vlerësimet', 'Pagesat', 'Përdoruesit dhe rolet', 'Mësimdhënësit', 'Prindërit', 'Nxënësit',
     ]);
-    expect(screen.getByText('Settings')).toBeInTheDocument();
-    expect(screen.getByText('Switch workspace')).toBeInTheDocument();
+    expect(screen.getByText('Cilësimet')).toBeInTheDocument();
+    expect(screen.getByText('Ndrysho hapësirën e punës')).toBeInTheDocument();
     expect(screen.getByText('Dil')).toBeInTheDocument();
   });
 

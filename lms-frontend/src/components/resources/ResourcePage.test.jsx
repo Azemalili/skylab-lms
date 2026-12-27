@@ -14,9 +14,11 @@ vi.mock('../../api/resourceApi.js', () => ({
 
 const config = {
   endpoint: '/generation',
-  title: 'Generations',
-  singular: 'Generation',
-  eyebrow: 'Academic periods',
+  title: 'Gjeneratat',
+  singular: 'Gjenerata',
+  addName: 'gjeneratë',
+  editName: 'gjeneratën',
+  eyebrow: 'Periudhat akademike',
   description: 'Manage generations.',
   searchKeys: ['number'],
   writeRoles: ['admin', 'head_of_education'],
@@ -60,5 +62,41 @@ describe('ResourcePage table layout', () => {
     unmount();
     renderPage({ ...config, columns: columns(6) });
     expect(await screen.findByRole('table')).toHaveClass('as-cards', 'dense');
+  });
+});
+
+describe('ResourcePage wording', () => {
+  beforeEach(() => useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } }));
+
+  it('names the adding, editing and removing steps in Albanian', async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: '+ Shto gjeneratë' }));
+    expect(screen.getByRole('dialog', { name: 'Shto gjeneratë' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anulo' }));
+    await userEvent.click(screen.getByText('Ndrysho'));
+    expect(screen.getByRole('dialog', { name: 'Ndrysho gjeneratën' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Anulo' }));
+    await userEvent.click(screen.getByRole('button', { name: /Më shumë veprime/ }));
+    await userEvent.click(screen.getByText('Hiq'));
+    expect(screen.getByRole('dialog', { name: 'Të hiqet gjenerata?' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Kërko te gjeneratat')).toBeInTheDocument();
+  });
+
+  it('asks before returning a record from the archive', async () => {
+    const { listResource } = await import('../../api/resourceApi.js');
+    listResource.mockResolvedValueOnce([{ id: 1, number: 1, archived_at: '2026-12-01' }]);
+    renderPage({ ...config, archiveRoles: ['admin'] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Arkivo' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Rikthe nga arkivi/ }));
+    expect(screen.getByRole('dialog', { name: 'Të rikthehet gjenerata nga arkivi?' })).toBeInTheDocument();
+  });
+
+  it('finds a group by the Albanian name of its day', async () => {
+    const { listResource } = await import('../../api/resourceApi.js');
+    listResource.mockResolvedValueOnce([{ id: 1, number: 1, schedule: 'Monday 17:00–18:00' }, { id: 2, number: 2, schedule: 'Friday 17:00–18:00' }]);
+    renderPage({ ...config, searchKeys: ['schedule'] });
+    await screen.findByText('2 regjistrime');
+    await userEvent.type(screen.getByPlaceholderText('Kërko te gjeneratat'), 'e hënë');
+    expect(screen.getByText('1 regjistrime')).toBeInTheDocument();
   });
 });

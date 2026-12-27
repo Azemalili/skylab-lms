@@ -8,7 +8,7 @@ import { getApiError } from '../../api/apiClient.js';
 import Logo from '../../components/common/Logo.jsx';
 
 const schema = z.object({
-  password: z.string().min(8, 'Use at least 8 characters.'),
+  password: z.string().min(8, 'Përdorni të paktën 8 karaktere.'),
   confirmation: z.string(),
 }).refine((data) => data.password === data.confirmation, {
   message: 'Fjalëkalimet nuk përputhen.',
@@ -34,11 +34,11 @@ export default function SetPasswordPage() {
             <span className="success-mark">✓</span>
             <h1>Llogaria juaj është gati</h1>
             <p>Fjalëkalimi juaj u krijua. Tani mund të hyni në SkyLab.</p>
-            <Link className="primary-button wide" to="/login">Continue to sign in</Link>
+            <Link className="primary-button wide" to="/login">Vazhdoni te hyrja</Link>
           </>
         ) : (
           <>
-            <span className="eyebrow">Invitation</span>
+            <span className="eyebrow">Ftesë</span>
             <h1>Krijoni fjalëkalimin tuaj</h1>
             <p>Zgjidhni një fjalëkalim të sigurt për të aktivizuar llogarinë SkyLab.</p>
             {!token && <div className="form-error">Kjo lidhje e ftesës nuk është e plotë.</div>}
@@ -46,7 +46,7 @@ export default function SetPasswordPage() {
             <form onSubmit={handleSubmit((data) => mutation.mutate(data))}>
               <label>Fjalëkalimi i ri<input type="password" {...register('password')} />{errors.password && <span className="field-error">{errors.password.message}</span>}</label>
               <label>Konfirmoni fjalëkalimin<input type="password" {...register('confirmation')} />{errors.confirmation && <span className="field-error">{errors.confirmation.message}</span>}</label>
-              <button className="primary-button wide" disabled={!token || mutation.isPending}>Activate account</button>
+              <button className="primary-button wide" disabled={!token || mutation.isPending}>Aktivizo llogarinë</button>
             </form>
           </>
         )}

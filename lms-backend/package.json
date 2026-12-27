@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "test": "node database/program-generation-flow-test.js",
+    "test:messages": "node --test --test-reporter=spec src/shared/albanian-message.test.js src/config/mailer.test.js",
     "test:programs": "node --test --test-reporter=spec database/program-subjects.test.js",
     "test:workflow": "node database/program-generation-flow-test.js",
     "start": "node server.js",

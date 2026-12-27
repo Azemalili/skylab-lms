@@ -25,7 +25,7 @@ const roleMiddleware = (allowedRoles) => {
         if (req.method !== 'GET' && !requestedLocationId) {
           return res.status(422).json({
             success: false,
-            message: 'location_id është i detyrueshëm për veprimet e degës.',
+            message: 'Dega është e detyrueshme për veprimet e degës.',
           });
         }
         if (requestedLocationId && !await validateReferencedLocations(req, requestedLocationId)) {
@@ -69,7 +69,7 @@ const roleMiddleware = (allowedRoles) => {
       if (!requestedLocationId && isCollectionRead) {
         return res.status(422).json({
           success: false,
-          message: 'location_id është i detyrueshëm për kërkesat e degës.',
+          message: 'Dega është e detyrueshme për kërkesat e degës.',
         });
       }
 

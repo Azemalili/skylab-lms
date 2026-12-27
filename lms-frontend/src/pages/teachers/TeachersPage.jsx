@@ -32,7 +32,7 @@ function AssignmentDialog({ teacher, locationId, canUnassign, onClose }) {
       {(assign.isError || remove.isError) && <div className="form-error">{getApiError(assign.error || remove.error)}</div>}
       <div className="assignment-list">
         {detail.isLoading ? <Spinner /> : assignments.map((item) => (
-          <div key={item.id}><span><strong>{item.group_name}</strong><small>{item.subject_name} · Generation {item.gjenerata_number}</small></span>{canUnassign && <button className="danger-text" onClick={() => remove.mutate(item.id)}>Hiq</button>}</div>
+          <div key={item.id}><span><strong>{item.group_name}</strong><small>{item.subject_name} · Gjenerata {item.gjenerata_number}</small></span>{canUnassign && <button className="danger-text" onClick={() => remove.mutate(item.id)}>Hiq</button>}</div>
         ))}
         {!detail.isLoading && assignments.length === 0 && <p className="muted-copy">Ende nuk ka caktime në grupe.</p>}
       </div>
