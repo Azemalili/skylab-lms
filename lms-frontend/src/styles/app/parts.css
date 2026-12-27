@@ -18,8 +18,17 @@
   input:not([type="checkbox"], [type="radio"]), select, textarea { min-height: 42px; padding: 10px 12px; border: 1px solid var(--line-input); border-radius: 8px; color: var(--ink); background-color: #fff; box-shadow: none; font-size: 15px; font-weight: 400; line-height: 20px; }
   input:not([type="checkbox"], [type="radio"]), select:not([multiple]) { height: 42px; }
   select:not([multiple]) { appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235a6782' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 12px; background-repeat: no-repeat; }
-  select[multiple] { height: auto; padding: 5px; }
-  select[multiple] option { padding: 8px 9px; border-radius: 6px; }
+  .multi-select { position: relative; display: grid; gap: 8px; min-width: 0; }
+  .multi-select-label { color: var(--ink); font-size: 13.5px; font-weight: 600; }
+  .multi-select-trigger { position: relative; width: 100%; min-height: 42px; padding: 10px 34px 10px 12px; border: 1px solid var(--line-input); border-radius: 8px; color: var(--ink); background: #fff; font-size: 15px; font-weight: 400; line-height: 20px; text-align: left; }
+  .multi-select-trigger::after { content: ""; position: absolute; top: 14px; right: 14px; width: 7px; height: 7px; border: solid var(--ink-2); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  .multi-select-trigger[aria-expanded="true"] { border-color: var(--night); outline: 2px solid var(--night); outline-offset: 0; }
+  .multi-select-list { position: absolute; z-index: 3; top: calc(100% + 6px); right: 0; left: 0; display: grid; overflow-y: auto; max-height: 264px; padding: 5px; border: 1px solid var(--hair-2); border-radius: 11px; background: #fff; box-shadow: var(--shadow-menu); scroll-margin-bottom: 90px; }
+  .multi-select:has(.field-error) .multi-select-list { top: calc(100% - 22px); }
+  .multi-select-list label { display: flex; min-height: 42px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14.5px; font-weight: 500; cursor: pointer; }
+  .multi-select-list label:hover { background: var(--hover); }
+  .multi-select-list input { flex: 0 0 18px; }
+  .multi-select-list p { margin: 0; padding: 10px; color: var(--ink-2); font-size: 14px; }
   input:focus, select:focus, textarea:focus { border-color: var(--night); outline: 2px solid var(--night); outline-offset: 0; box-shadow: none; }
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--night); }
   input:disabled, select:disabled, .readonly-input { color: var(--ink-2); border-color: var(--hair-2); background-color: var(--well); }
@@ -74,8 +83,8 @@
   .row-actions button.accept { border-color: var(--night); color: #fff; background: var(--night); }
   .row-actions button.accept:hover { border-color: var(--night-hover); background: var(--night-hover); }
   .row-actions button.delete { color: var(--err); }
-  .row-actions .row-more { width: 34px; padding: 0; border-color: transparent; background: transparent; font-size: 17px; letter-spacing: 1px; line-height: 1; }
-  .row-actions .row-more:hover, .row-actions .row-more[aria-expanded="true"] { background: #e7ecf3; }
+  .row-actions :is(.row-more, .row-action) { width: 34px; padding: 0; border-color: transparent; background: transparent; font-size: 17px; letter-spacing: 1px; line-height: 1; }
+  .row-actions :is(.row-more, .row-action):hover, .row-actions .row-more[aria-expanded="true"] { background: #e7ecf3; }
   .row-menu { position: fixed; z-index: 60; min-width: 200px; padding: 5px; border: 1px solid var(--hair-2); border-radius: 11px; background: #fff; box-shadow: var(--shadow-menu); }
   .row-actions .row-menu button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; color: var(--ink); background: transparent; font-size: 14px; font-weight: 500; text-align: left; }
   .row-actions .row-menu button:hover, .row-actions .row-menu button:focus-visible { background: var(--hover); }
@@ -196,9 +205,11 @@
     .as-cards td:first-child { font-size: 15px; }
     .as-cards td:first-child::before { font-size: 13px; }
     .as-cards td:last-child:has(.row-actions) { position: static; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--hair); }
-    .as-cards td:has(> .row-actions:empty) { display: none; }
+    .as-cards td:is(:empty, :has(> .row-actions:empty)) { display: none; }
     .as-cards .row-actions { flex: 1; justify-content: space-between; }
-    .as-cards .row-more { margin-left: auto; }
+    .as-cards :is(.row-more, .row-action) { margin-left: auto; }
+    /* A person's name and email head the card, using its full width. */
+    .as-cards td:has(> .person)::before { display: none; }
     .wrap-cell { min-width: 0; max-width: none; }
 
     /* Group form: each subject and each day takes two short lines, with its × at the top right. */

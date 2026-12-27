@@ -12,6 +12,10 @@ function validateCreate(body) {
   if (!Number.isInteger(ageMax) || ageMax < 0) return 'Maximum age must be a non-negative whole number.';
   if (ageMax < ageMin) return 'Maximum age must be greater than or equal to minimum age.';
   if (!Number.isFinite(basePrice) || basePrice < 0) return 'Base price must be a non-negative number.';
+  if (body.subject_ids !== undefined && !(Array.isArray(body.subject_ids) &&
+    body.subject_ids.every((id) => Number.isInteger(Number(id)) && Number(id) > 0))) {
+    return 'subject_ids must be a list of subject ids.';
+  }
   return null;
 }
 

@@ -42,6 +42,7 @@ const messages = {
   'Application submitted.': 'Aplikimi u dorëzua.',
   'Application accepted and student enrolled.': 'Aplikimi u pranua dhe nxënësi u regjistrua.',
   'No fields to update.': 'Nuk ka fusha për përditësim.',
+  'Every selected subject must belong to the program branch.': 'Çdo lëndë e zgjedhur duhet t’i përkasë degës së programit.',
   'You do not teach this group.': 'Ju nuk jepni mësim në këtë grup.',
   'Lesson is already unlocked for this group.': 'Mësimi është tashmë i hapur për këtë grup.',
   'Lesson was not unlocked for this group.': 'Mësimi nuk ishte i hapur për këtë grup.',

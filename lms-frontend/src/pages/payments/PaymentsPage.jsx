@@ -5,6 +5,7 @@ import { listResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../../components/common/Modal.jsx';
+import RowActions from '../../components/common/RowActions.jsx';
 import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
@@ -33,7 +34,17 @@ export default function PaymentsPage() {
     <PageHeading eyebrow="Regjistrimet financiare" title="Pagesat" description="Regjistroni dhe shqyrtoni pagesat për regjistrimet aktive të nxënësve.">{canWrite && <button className="primary-button" onClick={() => setShowForm(true)}>+ Regjistro pagesën</button>}</PageHeading>
     {toast && <div className="toast">{toast}</div>}
     <div className="payment-summary"><span><small>Pagesat e shfaqura</small><strong>{rows.length}</strong></span><span><small>Totali i pranuar</small><strong>{received.toLocaleString()} MKD</strong></span></div>
-    <section className="panel"><div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko nxënësin ose mënyrën" /></label></div>{payments.isLoading ? <div className="state-box"><Spinner /></div> : payments.isError ? <div className="state-box error">{getApiError(payments.error)}</div> : <div className="table-wrap"><table><thead><tr><th>Nxënësi</th><th>Shuma</th><th>Data</th><th>Mënyra</th><th>Regjistruar nga</th>{context.role === 'admin' && <th />}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td><strong>{row.first_name} {row.last_name}</strong></td><td>{Number(row.amount).toLocaleString()} MKD</td><td>{formatDate(row.payment_date)}</td><td>{row.method.replace('_', ' ')}</td><td>{row.created_by_email}</td>{context.role === 'admin' && <td><button className="danger-text" onClick={() => remove.mutate(row.id)}>Hiq</button></td>}</tr>)}</tbody></table>{rows.length === 0 && <div className="state-box"><strong>Nuk ka pagesa të regjistruara</strong></div>}</div>}</section>
+    <section className="panel"><div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko nxënësin ose mënyrën" /></label></div>{payments.isLoading ? <div className="state-box"><Spinner /></div> : payments.isError ? <div className="state-box error">{getApiError(payments.error)}</div> : <div className="table-wrap"><table className="as-cards">
+      <thead><tr><th>Nxënësi</th><th>Shuma</th><th>Data</th><th>Mënyra</th><th>Regjistruar nga</th>{context.role === 'admin' && <th />}</tr></thead>
+      <tbody>{rows.map((row) => <tr key={row.id}>
+        <td data-label="Nxënësi">{row.first_name} {row.last_name}</td>
+        <td data-label="Shuma" className="number-cell">{Number(row.amount).toLocaleString()} MKD</td>
+        <td data-label="Data">{formatDate(row.payment_date)}</td>
+        <td data-label="Mënyra">{row.method.replace('_', ' ')}</td>
+        <td data-label="Regjistruar nga">{row.created_by_email}</td>
+        {context.role === 'admin' && <td><RowActions name={`${row.first_name} ${row.last_name}`} actions={[{ label: 'Hiq', onClick: () => remove.mutate(row.id), danger: true }]} /></td>}
+      </tr>)}</tbody>
+    </table>{rows.length === 0 && <div className="state-box"><strong>Nuk ka pagesa të regjistruara</strong></div>}</div>}</section>
     {showForm && <Modal side title="Regjistro një pagesë" subtitle="Lidheni pagesën me një regjistrim aktiv." onClose={() => setShowForm(false)}><PaymentForm enrollments={enrollments.data || []} onClose={() => setShowForm(false)} onDone={done} /></Modal>}
   </>;
 }

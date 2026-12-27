@@ -2,15 +2,33 @@
 const GenerationModel = require('../../../models/generation.model');
 const db = require('../../../config/database');
 
+const NUMBER_ATTEMPTS = 10;
+
+const isTakenNumber = (error) =>
+  error.code === 'ER_LOCK_DEADLOCK' ||
+  (error.code === 'ER_DUP_ENTRY' && String(error.sqlMessage).includes('uq_gjenerata_number'));
+
 class GenerationRepository {
+  /** Two people can create a generation at the same moment; whoever is second tries the next number. */
   async createConfigured(data, programIds) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.createWithNextNumber(data, programIds);
+      } catch (error) {
+        if (!isTakenNumber(error) || attempt === NUMBER_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  async createWithNextNumber(data, programIds) {
     const connection = await db.getConnection();
     try {
       await connection.beginTransaction();
+      const [[{ number }]] = await connection.execute('SELECT COALESCE(MAX(number), 0) + 1 AS number FROM gjenerata');
       const [generation] = await connection.execute(
         `INSERT INTO gjenerata (location_id, name, number, start_date, end_date, is_active)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [data.locationId, data.name, data.number, data.startDate, data.endDate, data.isActive]
+        [data.locationId, data.name, number, data.startDate, data.endDate, data.isActive]
       );
 
       const eligible = new Set();

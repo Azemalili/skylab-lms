@@ -11,6 +11,19 @@ const normalizeSchedule = (items) => items.map((item) => ({
   end_time: item.end_time || '',
 }));
 
+/** Fills in the tutor when the subject has exactly one who is qualified. */
+const withOnlyTutor = (subjectId, subjects) => {
+  const tutors = subjects.find((item) => Number(item.id) === Number(subjectId))?.raw?.tutors || [];
+  return { subject_id: Number(subjectId), tutor_user_id: tutors.length === 1 ? tutors[0].id : '' };
+};
+
+/** Subjects filled in from the program carry `fromProgram`, so choosing another program swaps only those. */
+const subjectsForProgram = (current, program, subjects) => {
+  const addedByHand = current.filter((item) => item.subject_id && !item.fromProgram);
+  const missing = (program?.raw?.subject_ids || []).filter((id) => !addedByHand.some((item) => Number(item.subject_id) === Number(id)));
+  return [...addedByHand, ...missing.map((id) => ({ ...withOnlyTutor(id, subjects), fromProgram: true }))];
+};
+
 export default function GroupTemplateForm({ record, locationId, mutation, subjects, programs = [], onClose }) {
   const [form, setForm] = useState({
     name: '', pack_id: '', max_students: 12, is_active: 1, active_from_month: '', active_to_month: '', schedule_days: [blankSchedule()], subjects: [],
@@ -38,15 +51,26 @@ export default function GroupTemplateForm({ record, locationId, mutation, subjec
     subjects: current.subjects.map((item, i) => i === index ? { ...item, ...patch } : item),
   }));
 
+  const chooseProgram = (value) => setForm((current) => ({
+    ...current,
+    pack_id: value ? Number(value) : '',
+    // An existing group keeps its own subjects.
+    subjects: record ? current.subjects : subjectsForProgram(current.subjects, programs.find((item) => String(item.id) === value), subjects),
+  }));
+
   return <form className="resource-form" onSubmit={(event) => {
     event.preventDefault();
-    mutation.mutate({ ...form, location_id: locationId });
+    mutation.mutate({
+      ...form,
+      location_id: locationId,
+      subjects: form.subjects.map(({ subject_id, tutor_user_id }) => ({ subject_id, tutor_user_id })),
+    });
   }}>
     {mutation.isError && <div className="form-error">{getApiError(mutation.error)}</div>}
     <div className="form-grid">
       <label>Emri i grupit<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
       <label>Maximum students<input required type="number" min="1" value={form.max_students} onChange={(e) => setForm({ ...form, max_students: Number(e.target.value) })} /></label>
-      <label className="full">Shto në një program<select value={form.pack_id} onChange={(e) => setForm({ ...form, pack_id: e.target.value ? Number(e.target.value) : '' })}><option value="">Zgjidhni programin</option>{record?.pack_id && !programs.some((program) => Number(program.id) === Number(record.pack_id)) && <option value={record.pack_id}>{record.pack_name || 'Currently assigned program'}</option>}{programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}</select></label>
+      <label className="full">Shto në një program<select value={form.pack_id} onChange={(e) => chooseProgram(e.target.value)}><option value="">Zgjidhni programin</option>{record?.pack_id && !programs.some((program) => Number(program.id) === Number(record.pack_id)) && <option value={record.pack_id}>{record.pack_name || 'Currently assigned program'}</option>}{programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}</select></label>
       <label>Active from<MonthPicker label="Active from" value={form.active_from_month} onChange={(value) => setForm({ ...form, active_from_month: value, active_to_month: form.active_to_month && form.active_to_month < value ? value : form.active_to_month })} /></label>
       <label>Active until<MonthPicker label="Active until" value={form.active_to_month} minValue={form.active_from_month} onChange={(value) => setForm({ ...form, active_to_month: value })} /></label>
     </div>
@@ -55,8 +79,8 @@ export default function GroupTemplateForm({ record, locationId, mutation, subjec
       {form.subjects.map((assignment, index) => {
         const subject = subjects.find((item) => Number(item.id) === Number(assignment.subject_id));
         return <div className="subject-assignment" key={index}>
-          <label>Lënda<select required value={assignment.subject_id || ''} onChange={(e) => updateSubject(index, { subject_id: Number(e.target.value), tutor_user_id: '' })}><option value="">Zgjidhni lëndën</option>{subjects.filter((item) => Number(item.id) === Number(assignment.subject_id) || !form.subjects.some((entry) => Number(entry.subject_id) === Number(item.id))).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label>Mësimdhënësi<select required disabled={!subject} value={assignment.tutor_user_id || ''} onChange={(e) => updateSubject(index, { tutor_user_id: Number(e.target.value) })}><option value="">Zgjidhni mësimdhënësin</option>{(subject?.raw?.tutors || []).map((tutor) => <option key={tutor.id} value={tutor.id}>{tutor.name || tutor.email}</option>)}</select></label>
+          <label>Lënda<select required value={assignment.subject_id || ''} onChange={(e) => updateSubject(index, { ...withOnlyTutor(e.target.value, subjects), fromProgram: false })}><option value="">Zgjidhni lëndën</option>{subjects.filter((item) => Number(item.id) === Number(assignment.subject_id) || !form.subjects.some((entry) => Number(entry.subject_id) === Number(item.id))).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label>Mësimdhënësi<select required disabled={!subject} value={assignment.tutor_user_id || ''} onChange={(e) => updateSubject(index, { tutor_user_id: Number(e.target.value) })}><option value="">{subject && !subject.raw?.tutors?.length ? 'Nuk ka mësimdhënës të caktuar' : 'Zgjidhni mësimdhënësin'}</option>{(subject?.raw?.tutors || []).map((tutor) => <option key={tutor.id} value={tutor.id}>{tutor.name || tutor.email}</option>)}</select></label>
           <button type="button" className="icon-remove" aria-label="Hiq lëndën" onClick={() => setForm({ ...form, subjects: form.subjects.filter((_, i) => i !== index) })}>×</button>
         </div>;
       })}

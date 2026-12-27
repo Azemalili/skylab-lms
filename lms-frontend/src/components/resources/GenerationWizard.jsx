@@ -25,7 +25,7 @@ const copyGroup = template => ({
 
 export default function GenerationWizard({ locationId, mutation, onClose }) {
   const [step, setStep] = useState(0);
-  const [info, setInfo] = useState({ name: '', number: '', start_date: '', end_date: '', is_active: 1 });
+  const [info, setInfo] = useState({ name: '', start_date: '', end_date: '', is_active: 1 });
   const [ids, setIds] = useState([]);
   const [drafts, setDrafts] = useState({});
   const form = useRef(null);
@@ -59,7 +59,7 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
     event.preventDefault();
     if (error || loading || failed || mutation.isPending) return;
     if (step < 2) return go(step + 1);
-    mutation.mutate({ ...info, name: info.name.trim(), number: Number(info.number),
+    mutation.mutate({ ...info, name: info.name.trim(),
       location_id: locationId, program_ids: ids, groups });
   }
   return <form ref={form} className="resource-form generation-wizard" onSubmit={submit}>
@@ -70,7 +70,7 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
     {failed && <div role="alert">Nuk u ngarkuan të dhënat. <button type="button" onClick={() => queries.forEach(q => q.refetch())}>Provo përsëri</button></div>}
     {step === 0 && <div className="form-grid">
       <label>Emri i gjeneratës<input required maxLength={150} value={info.name} onChange={e => setInfo({...info,name:e.target.value})}/></label>
-      <label>Numri i gjeneratës<input required placeholder="Gjenerata" type="number" min="1" value={info.number} onChange={e => setInfo({...info,number:e.target.value})}/></label>
+      <label>Numri i gjeneratës<input readOnly placeholder="Gjenerata" value="Caktohet automatikisht" /></label>
       <p className="full">Regjistrimi për prindërit hapet në datën e fillimit dhe mbyllet në fund të ditës së fundit (sipas orës lokale të degës).</p>
       <label>Data e fillimit<input required type="date" value={info.start_date} onChange={e => setInfo({...info,start_date:e.target.value})}/></label>
       <label>Data e përfundimit<input required type="date" min={info.start_date} value={info.end_date} onChange={e => setInfo({...info,end_date:e.target.value})}/></label>
@@ -108,7 +108,7 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
         </div>;
       })}
     </div>}
-    {step === 2 && <div className="gw-summary"><strong>{info.name} · #{info.number}</strong>
+    {step === 2 && <div className="gw-summary"><strong>{info.name}</strong>
       <p>Regjistrimi: {info.start_date} – {info.end_date}</p>
       <p>{selected.length} programe · {groups.length} grupe · {groups.reduce((n,g) => n + Number(g.max_students),0)} vende</p>
     </div>}

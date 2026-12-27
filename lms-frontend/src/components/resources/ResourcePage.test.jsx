@@ -191,7 +191,7 @@ it('selects all template groups and saves only checked groups with their assigne
   const fill = (label,value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const next = () => fireEvent.click(screen.getByText('Vazhdo'));
   fill('Emri i gjeneratës','Pranverë');
-  fill('Numri i gjeneratës','21');
+  expect(screen.getByLabelText('Numri i gjeneratës')).toHaveAttribute('readonly');
   fill('Data e fillimit','2027-01-01');
   fill('Data e përfundimit','2027-06-01');
   await vi.waitFor(() => expect(screen.getByText('Vazhdo')).toBeEnabled());

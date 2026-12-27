@@ -1,0 +1,84 @@
+/* Payments, attendance, evaluations, users, teachers and settings. */
+.app-shell {
+  .payment-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; max-width: 480px; margin-bottom: 20px; border: 1px solid var(--hair-2); border-radius: 12px; }
+  .payment-summary > span { min-width: 0; gap: 2px; padding: 14px 18px 16px; border: 0; border-radius: 0; background: none; }
+  .payment-summary > span + span { border-left: 1px solid var(--hair); }
+  .payment-summary small { color: var(--ink-2); font-size: 13px; }
+  .payment-summary strong { color: var(--ink); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 28px; }
+  .as-cards td.number-cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* The panel may not clip its content, or the save bar could not stay in view on a long list. */
+  .attendance-panel { overflow: visible; }
+  .attendance-panel .filter-grid { gap: 14px; padding: 16px 18px; border-color: var(--hair-2); border-radius: 12px 12px 0 0; background: var(--well); }
+  .attendance-row { padding: 10px 18px; border-color: var(--hair); }
+  .student-name strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+  .attendance-row > input { height: 42px; }
+  .attendance-panel .panel-footer { position: sticky; z-index: 5; bottom: 0; padding: 12px 18px; border-top: 1px solid var(--hair-2); border-radius: 0 0 12px 12px; background: #fff; }
+  .attendance-panel .attendance-row:last-child { border-bottom: 0; }
+  .panel-footer span { color: var(--ink-2); font-size: 13.5px; }
+
+  .tab-list { margin-bottom: 16px; }
+  /* Each definition is its own card, so the panel around them needs no frame. */
+  .panel:has(> .definition-grid > article) { overflow: visible; border: 0; }
+  .definition-grid { gap: 12px; padding: 0; }
+  .definition-grid article, .definition-grid article:nth-child(odd) { min-height: 0; gap: 12px; padding: 16px; border: 1px solid var(--hair-2); border-radius: 10px; }
+  .definition-grid strong { color: var(--ink); font-size: 15px; font-weight: 600; }
+  .definition-grid p { margin: 2px 0 6px; color: var(--ink); font-size: 14px; line-height: 20px; }
+  .definition-grid small { color: var(--ink-2); font-size: 13px; }
+
+  .role-editor-list > div { padding: 0; border: 0; }
+  .add-role-row, .inline-form { padding: 14px; border-radius: 10px; background: var(--well); }
+  .assignment-list small { font-size: 13px; }
+
+  .settings-hero { gap: 14px; margin-bottom: 16px; padding: 16px 20px; border-color: var(--hair-2); border-radius: 12px; background: #fff; box-shadow: none; }
+  .settings-avatar { flex-basis: 48px; width: 48px; height: 48px; border-radius: 50%; color: var(--night); background: #ddf3fb; box-shadow: none; font-size: 18px; font-weight: 600; }
+  .settings-identity { gap: 1px; }
+  .settings-identity strong { color: var(--ink); font-size: 16px; font-weight: 600; }
+  .settings-identity span { color: var(--ink-2); font-size: 14px; }
+  .settings-workspace { padding: 3px 10px; border: 0; border-radius: 7px; color: var(--mute-ink); background: var(--mute-bg); font-size: 12.5px; line-height: 18px; }
+  .settings-grid { gap: 16px; }
+  .settings-section-heading { min-height: 0; align-items: flex-start; padding: 18px 20px 14px; border-color: var(--hair); background: #fff; }
+  .settings-section-heading h2 { margin: 0 0 2px; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 24px; }
+  .settings-section-heading p { color: var(--ink-2); font-size: 13.5px; }
+  .settings-section-icon { border-radius: 10px; color: var(--night); background: var(--day-soft); }
+  .settings-form { display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; }
+  .settings-form label { display: grid; align-content: start; gap: 7px; }
+  .settings-form-actions { padding-top: 16px; border-color: var(--hair); }
+}
+
+/* Tablets have room for the three filters side by side, but not for a whole attendance row. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .app-shell {
+    .filter-grid { grid-template-columns: 1fr 1fr 170px; }
+    .attendance-row { grid-template-columns: minmax(150px, 1fr) auto minmax(140px, .8fr); gap: 12px; }
+    .definition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+@media (max-width: 1024px) {
+  .app-shell .attendance-panel .panel-footer { bottom: calc(61px + env(safe-area-inset-bottom)); } /* above the bottom menu */
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    .payment-summary { max-width: none; }
+    .payment-summary > span { padding: 12px 14px 14px; }
+    .payment-summary strong { font-size: 19px; }
+
+    .attendance-panel .filter-grid { gap: 12px; padding: 14px; }
+    .attendance-row { gap: 10px; padding: 14px; }
+    .attendance-row .segmented { display: flex; }
+    .attendance-row .segmented button { flex: 1; padding-inline: 4px; }
+    .attendance-panel .panel-footer { padding: 10px 14px; }
+
+    .settings-hero { padding: 14px 16px; }
+    .settings-identity { flex: 1 1 calc(100% - 62px); }
+    .settings-workspace { margin: -6px 0 0 62px; }
+    .settings-section-heading, .settings-form { padding-inline: 16px; }
+
+    /* Two buttons do not fit beside the title, so they take a line of their own. */
+    .page-bar:has(.page-bar-actions > :nth-child(2)) { position: static; flex-wrap: wrap; gap: 8px; }
+    .page-bar-actions:has(> :nth-child(2)) { flex: 1 0 100%; }
+    .page-bar-actions:has(> :nth-child(2)) > * { flex: 1; }
+  }
+}

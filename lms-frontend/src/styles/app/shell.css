@@ -6,7 +6,7 @@
 .page:not(:has(> .page-bar)) { padding-top: 28px; } /* Parent and student pages open with their own banner. */
 
 .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--menu-width); display: flex; flex-direction: column; border-right: 1px solid var(--hair); background: #fff; }
-.sidebar-brand { flex: 0 0 auto; padding: 24px 20px 18px; }
+.sidebar-brand { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; padding: 17px 12px 11px 20px; }
 .sidebar .official-logo-wrap { width: 148px; height: auto; }
 .sidebar .official-logo { width: 148px; }
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 6px 12px 16px; }
@@ -37,7 +37,12 @@
 .account-menu button:hover { background: var(--hover); }
 .account-menu .account-signout { color: var(--err); }
 
-.page-bar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 69px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--gutter)); padding: 14px max(var(--gutter), calc(100% - var(--content) - var(--gutter))) 14px var(--gutter); border-bottom: 1px solid var(--hair); background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); }
+.menu-toggle { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 9px; color: var(--ink-2); background: transparent; }
+.menu-toggle:hover { color: var(--night); background: var(--hover); }
+.menu-toggle svg { width: 20px; height: 20px; }
+.menu-open { position: fixed; z-index: 11; top: 16px; left: 20px; }
+
+.page-bar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 69px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--gutter)); padding: 14px max(var(--gutter), calc(100% + var(--gutter) - var(--content))) 14px var(--gutter); border-bottom: 1px solid var(--hair); background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); }
 .page-bar h1 { min-width: 0; margin: 0; color: var(--ink); font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.01em; }
 .page-bar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
 .page-intro { padding: 22px 0 20px; }
@@ -46,7 +51,17 @@
 
 .bottom-menu, .sidebar-backdrop { display: none; }
 
+@media (min-width: 1025px) {
+  .sidebar { transition: transform .2s ease, visibility .2s; }
+  .app-main { transition: margin-left .2s ease; }
+  .menu-hidden .sidebar { visibility: hidden; transform: translateX(-100%); }
+  .menu-hidden .app-main { margin-left: 0; }
+  .menu-hidden .page-bar { padding-left: 68px; }
+  .menu-hidden .page:not(:has(> .page-bar)) { padding-top: 64px; }
+}
 @media (max-width: 1024px) {
+  .menu-toggle { display: none; }
+  .sidebar-brand { padding: 24px 20px 18px; }
   .app-main { margin-left: 0; }
   .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .page-bar { min-height: 64px; padding-block: 10px; }

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { getApiError } from '../../api/apiClient.js';
+import MultiSelect from '../common/MultiSelect.jsx';
 
 const cleanPayload = (values, fields, locationId) => {
   const result = { location_id: locationId };
@@ -29,7 +30,7 @@ export default function ResourceForm({
       record?.[field.name] ?? field.defaultValue ?? (field.type === 'checkbox' ? true : ''),
     ])
   );
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
+  const { register, control, handleSubmit, reset, watch, formState: { errors } } = useForm({
     defaultValues: defaults,
   });
 
@@ -61,6 +62,17 @@ export default function ResourceForm({
               {errors[field.name] && <span className="field-error">{errors[field.name].message}</span>}
             </fieldset>;
           }
+          if (field.type === 'multiselect') {
+            return <Controller
+              key={field.name}
+              name={field.name}
+              control={control}
+              rules={{ required: field.required && `${field.label} është e detyrueshme.` }}
+              render={({ field: { value, onChange } }) => (
+                <MultiSelect label={field.label} options={options} value={value || []} onChange={onChange} className={field.full ? 'full' : ''} error={errors[field.name]?.message} />
+              )}
+            />;
+          }
           return (
             <label key={field.name} className={field.full ? 'full' : ''}>
               {field.label}
@@ -71,12 +83,6 @@ export default function ResourceForm({
                     <option key={option.value ?? option.id} value={option.value ?? option.id}>
                       {option.label ?? option.name}
                     </option>
-                  ))}
-                </select>
-              ) : field.type === 'multiselect' ? (
-                <select multiple size={Math.min(6, Math.max(3, options.length))} {...register(field.name, { required: field.required && `${field.label} është e detyrueshme.` })}>
-                  {options.map((option) => (
-                    <option key={option.value ?? option.id} value={option.value ?? option.id}>{option.label ?? option.name}</option>
                   ))}
                 </select>
               ) : field.type === 'textarea' ? (

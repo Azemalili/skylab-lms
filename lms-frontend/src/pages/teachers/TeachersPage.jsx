@@ -5,6 +5,7 @@ import { listResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../../components/common/Modal.jsx';
+import RowActions from '../../components/common/RowActions.jsx';
 import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
@@ -56,7 +57,16 @@ export default function TeachersPage() {
       <PageHeading eyebrow="Ekipi mësimor" title="Mësimdhënësit" description="Shikoni mësimdhënësit dhe menaxhoni caktimet e tyre në grupe dhe lëndë." />
       <section className="panel">
         <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko mësimdhënësit" /></label><span className="result-count">{rows.length} mësimdhënës</span></div>
-        {query.isLoading ? <div className="state-box"><Spinner /></div> : query.isError ? <div className="state-box error">{getApiError(query.error)}</div> : <div className="table-wrap"><table><thead><tr><th>Mësimdhënësi</th><th>Degët</th><th>Statusi</th><th>Hyrja e fundit</th><th /></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td><div className="person"><span className="avatar">{row.email.charAt(0).toUpperCase()}</span><strong>{row.email}</strong></div></td><td>{row.locations}</td><td><span className={`status ${row.is_active ? 'active' : 'pending'}`}>{row.is_active ? 'Aktiv' : 'I ftuar'}</span></td><td>{row.last_login_at ? formatDate(row.last_login_at) : 'Asnjëherë'}</td><td>{canAssign && <button className="table-button" onClick={() => setSelected(row)}>Caktimet</button>}</td></tr>)}</tbody></table>{rows.length === 0 && <div className="state-box"><strong>Nuk ka mësimdhënës në këtë degë</strong><p>Fillimisht ftoni një përdorues me rolin e mësimdhënësit.</p></div>}</div>}
+        {query.isLoading ? <div className="state-box"><Spinner /></div> : query.isError ? <div className="state-box error">{getApiError(query.error)}</div> : <div className="table-wrap"><table className="as-cards">
+          <thead><tr><th>Mësimdhënësi</th><th>Degët</th><th>Statusi</th><th>Hyrja e fundit</th><th /></tr></thead>
+          <tbody>{rows.map((row) => <tr key={row.id}>
+            <td data-label="Mësimdhënësi"><div className="person"><span className="avatar">{row.email.charAt(0).toUpperCase()}</span><strong>{row.email}</strong></div></td>
+            <td data-label="Degët">{row.locations}</td>
+            <td data-label="Statusi"><span className={`status ${row.is_active ? 'active' : 'pending'}`}>{row.is_active ? 'Aktiv' : 'I ftuar'}</span></td>
+            <td data-label="Hyrja e fundit">{row.last_login_at ? formatDate(row.last_login_at) : 'Asnjëherë'}</td>
+            <td>{canAssign && <RowActions name={row.email} actions={[{ label: 'Caktimet', onClick: () => setSelected(row) }]} />}</td>
+          </tr>)}</tbody>
+        </table>{rows.length === 0 && <div className="state-box"><strong>Nuk ka mësimdhënës në këtë degë</strong><p>Fillimisht ftoni një përdorues me rolin e mësimdhënësit.</p></div>}</div>}
       </section>
       {selected && <AssignmentDialog teacher={selected} locationId={context.location_id} canUnassign={context.role === 'admin'} onClose={() => setSelected(null)} />}
     </>
