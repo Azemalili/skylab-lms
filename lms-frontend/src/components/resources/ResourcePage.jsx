@@ -6,6 +6,8 @@ import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../common/Modal.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Spinner from '../common/Spinner.jsx';
+import RowActions from '../common/RowActions.jsx';
+import PageHeading from '../layout/PageHeading.jsx';
 import ResourceForm from './ResourceForm.jsx';
 import SubjectTutorsForm from './SubjectTutorsForm.jsx';
 import GroupTemplateForm from './GroupTemplateForm.jsx';
@@ -17,7 +19,7 @@ const valueAt = (row, column) => {
   if (column.type === 'money' && value !== null && value !== undefined) {
     return `${Number(value).toLocaleString()} MKD`;
   }
-  if (column.type === 'boolean') return value ? 'Aktiv' : 'Noaktiv';
+  if (column.type === 'boolean') return <span className={`status ${value ? 'active' : 'inactive'}`}>{value ? 'Aktiv' : 'Noaktiv'}</span>;
   return value ?? '—';
 };
 
@@ -153,10 +155,9 @@ export default function ResourcePage({ config }) {
 
   return (
     <>
-      <div className="page-heading">
-        <div><span className="eyebrow">{config.eyebrow}</span><h1>{config.title}</h1><p>{config.description}</p></div>
+      <PageHeading eyebrow={config.eyebrow} title={config.title} description={config.description}>
         {canWrite && <button className="primary-button" onClick={openCreate}>+ Add {config.singular.toLowerCase()}</button>}
-      </div>
+      </PageHeading>
       {toast && <div className="toast">{toast}</div>}
       <section className="panel">
         <div className="table-toolbar">
@@ -170,7 +171,7 @@ export default function ResourcePage({ config }) {
           <div className="state-box error"><strong>Nuk mund të ngarkoheshin {config.title.toLowerCase()}</strong><p>{getApiError(listQuery.error)}</p><button onClick={() => listQuery.refetch()}>Provo përsëri</button></div>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className={config.columns.length > 5 ? 'as-cards dense' : 'as-cards'}>
               <thead><tr>{config.columns.map((column) => <th key={column.key}>{column.label}</th>)}{canAct && <th />}</tr></thead>
               <tbody>
                 {rows.map((row) => (
@@ -178,11 +179,17 @@ export default function ResourcePage({ config }) {
                     {config.columns.map((column) => {
                       const value = valueAt(row, column);
                       if (column.type === 'long-text' && String(value).length > (column.maxLength || 80)) {
-                        return <td key={column.key}><span className="long-text-preview">{String(value).slice(0, column.maxLength || 80).trimEnd()}… <button type="button" onClick={() => setReadingText({ title: column.label, text: String(value) })}>Lexo më shumë</button></span></td>;
+                        return <td key={column.key} data-label={column.label}><span className="long-text-preview">{String(value).slice(0, column.maxLength || 80).trimEnd()}… <button type="button" onClick={() => setReadingText({ title: column.label, text: String(value) })}>Lexo më shumë</button></span></td>;
                       }
-                      return <td key={column.key}>{value}</td>;
+                      return <td key={column.key} data-label={column.label} className={column.wrap ? 'wrap-cell' : undefined}>{value}</td>;
                     })}
-                    {canAct && <td><div className="row-actions">{canManageTutors && !row.archived_at && <button onClick={() => setManagingTutors(row)}>Mësimdhënësit</button>}{canLinkParent && !row.archived_at && <button onClick={() => openLinkParent(row)}>Lidh me prindin</button>}{canWrite && !row.archived_at && <button onClick={() => openEdit(row)}>Ndrysho</button>}{canArchive && <button onClick={() => { setArchiving(row); archiveMutation.reset(); }}>{row.archived_at ? 'Rikthe nga arkivi' : 'Arkivo'}</button>}{canDelete && (!canArchive || row.archived_at) && <button className="delete" onClick={() => openDelete(row)}>Hiq</button>}</div></td>}
+                    {canAct && <td><RowActions name={config.displayName(row)} actions={[
+                      canManageTutors && !row.archived_at && { label: 'Mësimdhënësit', onClick: () => setManagingTutors(row) },
+                      canLinkParent && !row.archived_at && { label: 'Lidh me prindin', onClick: () => openLinkParent(row) },
+                      canWrite && !row.archived_at && { label: 'Ndrysho', onClick: () => openEdit(row), primary: true },
+                      canArchive && { label: row.archived_at ? 'Rikthe nga arkivi' : 'Arkivo', onClick: () => { setArchiving(row); archiveMutation.reset(); } },
+                      canDelete && (!canArchive || row.archived_at) && { label: 'Hiq', onClick: () => openDelete(row), danger: true },
+                    ]} /></td>}
                   </tr>
                 ))}
               </tbody>
@@ -193,7 +200,7 @@ export default function ResourcePage({ config }) {
       </section>
 
       {showForm && (
-        <Modal title={`${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide>
+        <Modal title={`${editing ? 'Ndrysho' : 'Add'} ${config.singular.toLowerCase()}`} subtitle={config.formSubtitle} onClose={() => setShowForm(false)} wide={config.customForm === 'group-template'} side>
           {config.customForm === 'group-template' ? <GroupTemplateForm
             record={editing}
             locationId={locationId}
@@ -237,7 +244,7 @@ export default function ResourcePage({ config }) {
         <div className="modal-actions"><button type="button" className="primary-button" onClick={() => setReadingText(null)}>Mbyll</button></div>
       </Modal>}
       {linking && (
-        <Modal title="Lidh me prindin" subtitle={`Lidheni ${config.displayName(linking)} me një llogari ekzistuese të prindit.`} onClose={() => setLinking(null)}>
+        <Modal title="Lidh me prindin" subtitle={`Lidheni ${config.displayName(linking)} me një llogari ekzistuese të prindit.`} onClose={() => setLinking(null)} side>
           <form className="resource-form" onSubmit={(event) => { event.preventDefault(); linkParentMutation.mutate(); }}>
             {linkParentMutation.isError && <div className="form-error">{getApiError(linkParentMutation.error)}</div>}
             {(references.parents || []).length === 0 ? (
@@ -266,7 +273,7 @@ export default function ResourcePage({ config }) {
           </form>
         </Modal>
       )}
-      {managingTutors && <Modal title="Mësimdhënësit e lëndës" subtitle="Zgjidhni çdo mësimdhënës të kualifikuar për këtë lëndë." onClose={() => setManagingTutors(null)}><SubjectTutorsForm subject={managingTutors} teachers={references.teachers || []} query={tutorsQuery} mutation={tutorsMutation} onClose={() => setManagingTutors(null)} /></Modal>}
+      {managingTutors && <Modal title="Mësimdhënësit e lëndës" subtitle="Zgjidhni çdo mësimdhënës të kualifikuar për këtë lëndë." onClose={() => setManagingTutors(null)} side><SubjectTutorsForm subject={managingTutors} teachers={references.teachers || []} query={tutorsQuery} mutation={tutorsMutation} onClose={() => setManagingTutors(null)} /></Modal>}
     </>
   );
 }

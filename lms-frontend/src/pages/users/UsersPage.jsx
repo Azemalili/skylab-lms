@@ -5,6 +5,7 @@ import { inviteUser } from '../../api/authApi.js';
 import { getApiError } from '../../api/apiClient.js';
 import { roleLabels } from '../../config/navigation.js';
 import { useAuthStore } from '../../store/authStore.js';
+import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import Modal from '../../components/common/Modal.jsx';
 import { formatDate } from '../../utils/date.js';
@@ -112,10 +113,7 @@ export default function UsersPage() {
 
   return (
     <>
-      <div className="page-heading">
-        <div><span className="eyebrow">Menaxhimi i qasjes</span><h1>Përdoruesit dhe rolet</h1><p>Menaxhoni kush mund të punojë në këtë degë dhe çfarë mund të përdorë.</p></div>
-        {activeContext.role === 'admin' && <button className="primary-button" onClick={() => setDialog({ type: 'invite' })}>Fto përdorues</button>}
-      </div>
+      <PageHeading eyebrow="Menaxhimi i qasjes" title="Përdoruesit dhe rolet" description="Menaxhoni kush mund të punojë në këtë degë dhe çfarë mund të përdorë.">{activeContext.role === 'admin' && <button className="primary-button" onClick={() => setDialog({ type: 'invite' })}>Fto përdorues</button>}</PageHeading>
       {toast && <div className="toast">{toast}</div>}
       <section className="panel">
         <div className="table-toolbar">
@@ -146,8 +144,8 @@ export default function UsersPage() {
           </div>
         )}
       </section>
-      {dialog?.type === 'invite' && <Modal title="Fto një përdorues të ri" subtitle="Do të marrin një lidhje të sigurt për të krijuar fjalëkalimin." onClose={() => setDialog(null)}><InviteForm locationId={locationId} onDone={() => refresh('Ftesa u dërgua.')} onClose={() => setDialog(null)} /></Modal>}
-      {dialog?.type === 'roles' && <Modal title={`Rolet për ${dialog.user.name || dialog.user.email}`} subtitle="Një përdorues mund të ketë më shumë se një rol në këtë degë." onClose={() => setDialog(null)}><RolesForm user={dialog.user} locationId={locationId} onDone={() => refresh()} onClose={() => setDialog(null)} /></Modal>}
+      {dialog?.type === 'invite' && <Modal side title="Fto një përdorues të ri" subtitle="Do të marrin një lidhje të sigurt për të krijuar fjalëkalimin." onClose={() => setDialog(null)}><InviteForm locationId={locationId} onDone={() => refresh('Ftesa u dërgua.')} onClose={() => setDialog(null)} /></Modal>}
+      {dialog?.type === 'roles' && <Modal side title={`Rolet për ${dialog.user.name || dialog.user.email}`} subtitle="Një përdorues mund të ketë më shumë se një rol në këtë degë." onClose={() => setDialog(null)}><RolesForm user={dialog.user} locationId={locationId} onDone={() => refresh()} onClose={() => setDialog(null)} /></Modal>}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export default function Modal({ title, subtitle, children, onClose, wide = false }) {
+export default function Modal({ title, subtitle, children, onClose, wide = false, side = false }) {
   useEffect(() => {
     const close = (event) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', close);
@@ -8,7 +8,7 @@ export default function Modal({ title, subtitle, children, onClose, wide = false
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className={`modal-backdrop ${side ? 'is-side' : ''}`} role="presentation" onMouseDown={onClose}>
       <section
         className={`modal-card ${wide ? 'wide' : ''}`}
         role="dialog"

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResourcePage from './ResourcePage.jsx';
@@ -24,9 +25,9 @@ const config = {
   fields: [],
 };
 
-const renderPage = () => {
+const renderPage = (settings = config) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><ResourcePage config={config} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><ResourcePage config={settings} /></QueryClientProvider>);
 };
 
 describe('ResourcePage destructive permissions', () => {
@@ -37,12 +38,27 @@ describe('ResourcePage destructive permissions', () => {
   it('allows a head of education to edit but not remove', async () => {
     renderPage();
     expect(await screen.findByText('Ndrysho')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Më shumë veprime/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Hiq')).not.toBeInTheDocument();
   });
 
   it('allows a branch admin to remove', async () => {
     useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } });
     renderPage();
-    expect(await screen.findByText('Hiq')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Më shumë veprime/ }));
+    expect(screen.getByText('Hiq')).toBeInTheDocument();
+  });
+});
+
+describe('ResourcePage table layout', () => {
+  beforeEach(() => useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } }));
+
+  it('marks only a table with many columns as dense', async () => {
+    const columns = (count) => Array.from({ length: count }, (_, index) => ({ key: `field_${index}`, label: `Field ${index}` }));
+    const { unmount } = renderPage({ ...config, columns: columns(5) });
+    expect(await screen.findByRole('table')).not.toHaveClass('dense');
+    unmount();
+    renderPage({ ...config, columns: columns(6) });
+    expect(await screen.findByRole('table')).toHaveClass('as-cards', 'dense');
   });
 });

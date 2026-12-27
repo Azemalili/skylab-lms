@@ -13,13 +13,17 @@ const paths = {
   subjects: <><path d="M4 5a3 3 0 0 1 3-2h5v18H7a3 3 0 0 0-3 2zM20 5a3 3 0 0 0-3-2h-5v18h5a3 3 0 0 1 3 2z" /></>,
   evaluations: <><path d="M9 3h6l1 3h4v15H4V6h4z" /><path d="m8 14 3 3 6-7" /></>,
   children: <><path d="M12 21s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11z" /></>,
+  settings: <><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></>,
+  switch: <><path d="M4 8h15l-4-4M20 16H5l4 4" /></>,
+  signout: <><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" /></>,
+  more: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
   learning: <><path d="M5 4h12a2 2 0 0 1 2 2v15H7a2 2 0 0 1-2-2z" /><path d="M5 17h14M9 8h6M9 12h4" /></>,
 };
 
 export default function NavigationIcon({ name }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {paths[name] || paths.overview}
       </g>
     </svg>
