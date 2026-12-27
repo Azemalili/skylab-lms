@@ -28,7 +28,7 @@ Design source: artboard `SkyLab OS 2.7 Admin review 2` (`#artboard-7852defaad07`
 | Part | Decision |
 |---|---|
 | Colours | night `#072E72`, day `#05B5E5`, ink `#0E1B33`, hairlines `#ECEFF4` and `#DCE2EB`, white page |
-| Type | Montserrat 400–700, served with the app; Mont wins where installed, as the brand guide asks |
+| Type | Montserrat 400–700, as in the artboard, served with the app so every computer shows the same. Mont, the brand typeface, needs licensed web files first |
 | Side menu | White, 240px (220px below 1280px), always open; the selected item has a cyan edge |
 | Page top | Sticky bar with title and main button; small label and description directly below |
 | Tables | Bordered, 54px rows; one visible action and "⋯"; below 640px each row is a card |

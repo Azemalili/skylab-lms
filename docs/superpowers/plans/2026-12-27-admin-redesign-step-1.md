@@ -27,26 +27,26 @@
 ### Task 1: Look and page heading
 **Files:** Create `src/styles/app.css`, `src/styles/app/{tokens,shell,parts,overview}.css`, `src/components/layout/PageHeading.jsx`. Modify `src/main.jsx`, `src/styles/index.css`, `package.json`, and the heading in ResourcePage, OverviewPage, ApplicationsPage, AttendancePage, EvaluationsPage, PaymentsPage, TeachersPage, UsersPage, SettingsPage.
 **Produces:** `PageHeading({ eyebrow, title, description, children })`; children are the actions.
-- [ ] Add `@fontsource-variable/montserrat`; write tokens from the spec.
-- [ ] Replace each `page-heading` block with `PageHeading`, passing the same strings.
-- [ ] `npm test && npm run lint` pass; commit.
+- [x] Add `@fontsource-variable/montserrat`; write tokens from the spec.
+- [x] Replace each `page-heading` block with `PageHeading`, passing the same strings.
+- [x] `npm test && npm run lint` pass; commit.
 
 ### Task 2: Menu
 **Files:** Modify `AppShell.jsx`, `NavigationIcon.jsx`. Test `AppShell.test.jsx`.
-- [ ] Test: an administrator sees all 13 menu labels in the original order; the bottom menu shows the first 5 and "Më shumë"; "Më shumë" adds `is-open` to the side menu; a student gets 2 items and "Më shumë".
-- [ ] Run, see it fail; implement; run, see it pass; commit.
+- [x] Test: an administrator sees all 13 menu labels in the original order; the bottom menu shows the first 5 and "Më shumë"; "Më shumë" adds `is-open` to the side menu; a student gets 2 items and "Më shumë".
+- [x] Run, see it fail; implement; run, see it pass; commit.
 
 ### Task 3: Side panel and row actions
 **Files:** Modify `Modal.jsx`, `ResourcePage.jsx`, `ResourcePage.test.jsx`, and add `side` to the administrator pages' form pop-ups. Create `components/common/RowActions.jsx`. Tests `Modal.test.jsx`, `RowActions.test.jsx`.
 **Produces:** `Modal({ …, side = false })`; `RowActions({ actions, name })` with `actions: [{ label, onClick, primary?, danger? }]`, falsy entries ignored.
-- [ ] Tests: `side` adds `is-side` and ConfirmDialog has none; the `primary` action is visible, else the first; others appear after opening "Më shumë veprime"; Escape closes and returns focus; one action has no "⋯"; none renders nothing.
-- [ ] Change the existing "Hiq" tests to open the menu first; the permission they prove stays the same.
-- [ ] Run, see them fail; implement; run, see them pass; commit.
+- [x] Tests: `side` adds `is-side` and ConfirmDialog has none; the `primary` action is visible, else the first; others appear after opening "Më shumë veprime"; Escape closes and returns focus; one action has no "⋯"; none renders nothing.
+- [x] Change the existing "Hiq" tests to open the menu first; the permission they prove stays the same.
+- [x] Run, see them fail; implement; run, see them pass; commit.
 
 ### Task 4: Overview
 **Files:** Modify `OverviewPage.jsx`. Test `OverviewPage.test.jsx`.
-- [ ] Test: with fixed data, the four numbers, labels and notes and the "Hapësira juaj SkyLab është e lidhur." section all appear.
-- [ ] Implement as one bordered strip and one section; commit.
+- [x] Test: with fixed data, the four numbers, labels and notes and the "Hapësira juaj SkyLab është e lidhur." section all appear.
+- [x] Implement as one bordered strip and one section; commit.
 
 ### Task 5: Check
-- [ ] Compare page text before and after; look at 1440, 1180, 820 and 390px; run tests, lint and build.
+- [x] Compare page text before and after; look at 1440, 1180, 820 and 390px; run tests, lint and build.

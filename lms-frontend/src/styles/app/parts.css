@@ -17,6 +17,7 @@
   label, legend { color: var(--ink); font-size: 13.5px; font-weight: 600; }
   input:not([type="checkbox"], [type="radio"]), select, textarea { min-height: 42px; padding: 10px 12px; border: 1px solid var(--line-input); border-radius: 8px; color: var(--ink); background-color: #fff; box-shadow: none; font-size: 15px; font-weight: 400; line-height: 20px; }
   input:not([type="checkbox"], [type="radio"]), select:not([multiple]) { height: 42px; }
+  select:not([multiple]) { appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235a6782' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 12px; background-repeat: no-repeat; }
   input:focus, select:focus, textarea:focus { border-color: var(--night); outline: 2px solid var(--night); outline-offset: 0; box-shadow: none; }
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--night); }
   input:disabled, select:disabled, .readonly-input { color: var(--ink-2); border-color: var(--hair-2); background-color: var(--well); }
@@ -54,6 +55,10 @@
   th:last-child, td:last-child { padding-right: 14px; }
   td:first-child { font-weight: 600; }
   tbody tr:hover { background: #fafbfd; }
+  /* Actions stay in view while a wide table scrolls sideways. */
+  td:has(> .row-actions) { position: sticky; right: 0; background: #fff; }
+  tbody tr:hover td:has(> .row-actions) { background: #fafbfd; }
+  td:has(.row-menu) { z-index: 2; }
   .wrap-cell { min-width: 170px; max-width: 300px; white-space: normal; }
   .person { gap: 10px; }
   .person strong { color: var(--ink); font-size: 14px; }
@@ -108,7 +113,7 @@
   .is-side .form-grid { gap: 16px; }
 
   .selection-row, .role-editor-list > div, .assignment-list > div, .application-review > div { border: 1px solid var(--hair-2); border-radius: 10px; }
-  .assignment-list > .schedule-assignment, .assignment-list > .subject-assignment { border: 0; }
+  .assignment-list > .schedule-assignment, .assignment-list > .subject-assignment { align-items: end; border: 0; }
   .add-role-row { border-radius: 10px; background: var(--well); }
   .icon-remove { height: 42px; border: 1px solid var(--hair-2); border-radius: 9px; color: var(--err); }
   .brand-month-picker { min-height: 42px; border: 1px solid var(--line-input); border-radius: 8px; background: #fff; box-shadow: none; }
@@ -149,7 +154,7 @@
     .as-cards td[data-label]::before { content: attr(data-label); flex: 0 0 40%; color: var(--ink-2); font-size: 13px; font-weight: 500; }
     .as-cards td:first-child { font-size: 15px; }
     .as-cards td:first-child::before { font-size: 13px; }
-    .as-cards td:last-child:has(.row-actions) { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--hair); }
+    .as-cards td:last-child:has(.row-actions) { position: static; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--hair); }
     .as-cards td:has(> .row-actions:empty) { display: none; }
     .as-cards .row-actions { flex: 1; justify-content: space-between; }
     .wrap-cell { min-width: 0; max-width: none; }

@@ -75,7 +75,7 @@ export const resourceConfigs = {
       { key: 'max_students', label: 'Kapaciteti' }, { key: 'is_active', label: 'Statusi', type: 'boolean' },
       { key: 'active_period', label: 'Periudha aktive', render: (row) => row.active_from_month && row.active_to_month ? `${row.active_from_month} – ${row.active_to_month}` : 'Nuk është caktuar' },
       { key: 'subjects', label: 'Lëndët', wrap: true, render: (row) => (row.subjects || []).map((item) => item.subject_name).join(', ') || 'Asnjë' },
-      { key: 'pack_name', label: 'Programi', render: (row) => row.pack_name || 'Nuk është caktuar' },
+      { key: 'pack_name', label: 'Programi', wrap: true, render: (row) => row.pack_name || 'Nuk është caktuar' },
     ],
     fields: [
       { name: 'name', label: 'Emri i grupit', required: true },
