@@ -11,7 +11,7 @@ import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
 import { scheduleText, statusLabel } from '../../utils/labels.js';
 import ApplicationFilters from './ApplicationFilters.jsx';
-import { applicationFilters, filterApplications } from './applicationFilters.js';
+import { applicationFilters, filterApplications, openApplications } from './applicationFilters.js';
 import { emptyFilters, filterOptions, fitFilters } from '../../utils/tableFilters.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -34,7 +34,7 @@ export default function ApplicationsPage() {
   const editMutation = useMutation({ mutationFn: () => updateApplication(editing.id, editForm), onSuccess: () => done('Aplikimi u përditësua.') });
   const removeMutation = useMutation({ mutationFn: () => removeApplication(removing.id), onSuccess: () => done('Aplikimi u hoq.') });
   const acceptMutation = useMutation({ mutationFn: () => acceptApplication(accepting.id, acceptForm), onSuccess: () => done('Aplikimi u pranua dhe nxënësi u regjistrua.') });
-  const all = applications.data || noRows;
+  const all = useMemo(() => openApplications(applications.data || noRows), [applications.data]);
   const filters = useMemo(() => fitFilters(all, chosenFilters, applicationFilters), [all, chosenFilters]);
   const rows = useMemo(() => filterApplications(all, filters), [all, filters]);
   const openEdit = (row) => { setEditing(row); setEditForm({ notes: row.notes || '' }); editMutation.reset(); };
