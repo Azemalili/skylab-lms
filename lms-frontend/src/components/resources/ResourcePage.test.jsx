@@ -273,3 +273,29 @@ describe('ResourcePage wording', () => {
     expect(screen.getByText('1 regjistrim')).toBeInTheDocument();
   });
 });
+
+it('allows review of a stale tutor but requires a valid replacement before creation', async () => {
+  useAuthStore.setState({ activeContext: { role: 'admin', location_id: 1 } });
+  const tutors = [];
+  listResource.mockImplementation(async endpoint => ({
+    '/packs': [{ id: 3, name: 'Science', is_active: 1 }],
+    '/group-templates': [{ id: 1, pack_id: 3, name: 'S1', max_students: 10,
+      subjects: [{ subject_id: 7, tutor_user_id: 9 }] }],
+    '/subjects': [{ id: 7, name: 'Fizike', tutors: [...tutors] }],
+  }[endpoint] || []));
+  renderPage();
+  fireEvent.click(screen.getByText('+ Krijo gjeneratë'));
+  for (const [label, value] of [['Emri i gjeneratës','Test'], ['Data e fillimit','2027-01-01'], ['Data e përfundimit','2027-06-01']]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  await vi.waitFor(() => expect(screen.getByText('Vazhdo')).toBeEnabled());
+  fireEvent.click(screen.getByText('Vazhdo'));
+  fireEvent.click(screen.getByText('Science'));
+  fireEvent.click(screen.getByText('Vazhdo'));
+  expect(screen.getByRole('alert')).toHaveTextContent('Fizike (S1)');
+  expect(screen.getByText('Krijo gjeneratën')).toBeDisabled();
+  tutors.push({ id: 10, name: 'Ana' });
+  fireEvent.click(screen.getByText('Rifresko mësimdhënësit'));
+  expect(await screen.findByText('Fizike · Ana')).toBeVisible();
+  expect(screen.getByText('Krijo gjeneratën')).toBeEnabled();
+});

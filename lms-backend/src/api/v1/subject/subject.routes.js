@@ -15,6 +15,13 @@ router.get(
   controller.tutors
 );
 
+router.patch(
+  '/:id/tutors',
+  authMiddleware,
+  roleMiddleware(['administrator', 'admin', 'head_of_education']),
+  controller.changeTutor
+);
+
 router.put(
   '/:id/tutors',
   authMiddleware,

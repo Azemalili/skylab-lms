@@ -41,7 +41,6 @@
 .menu-toggle { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 9px; color: var(--ink-2); background: transparent; }
 .menu-toggle:hover { color: var(--night); background: var(--hover); }
 .menu-toggle svg { width: 20px; height: 20px; }
-.menu-open { position: fixed; z-index: 11; top: 16px; left: 20px; }
 
 .page-bar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 69px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--gutter)) 16px; padding: 14px max(var(--gutter), calc(100% + var(--gutter) - var(--content))) 14px var(--gutter); border-bottom: 1px solid var(--hair); background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); }
 .page-bar h1 { min-width: 0; margin: 0; color: var(--ink); font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.01em; }
@@ -50,12 +49,31 @@
 .bottom-menu, .sidebar-backdrop { display: none; }
 
 @media (min-width: 1025px) {
-  .sidebar { transition: transform .2s ease, visibility .2s; }
-  .app-main { transition: margin-left .2s ease; }
-  .menu-hidden .sidebar { visibility: hidden; transform: translateX(-100%); }
-  .menu-hidden .app-main { margin-left: 0; }
-  .menu-hidden .page-bar { padding-left: 68px; }
-  .menu-hidden .page:not(:has(> .page-bar)) { padding-top: 64px; }
+  .app-shell { --menu-motion: 280ms cubic-bezier(.4, 0, .2, 1); }
+  .app-shell.menu-hidden { --menu-width: 72px; }
+  .sidebar { transition: width var(--menu-motion); }
+  .app-main { transition: margin-left var(--menu-motion); }
+  .sidebar-brand { position: relative; height: 68px; transition: height var(--menu-motion), padding var(--menu-motion); }
+  .menu-toggle { position: absolute; right: 16px; top: 17px; }
+  .sidebar .official-logo-wrap { height: 34px; transition: width var(--menu-motion), opacity 120ms ease 140ms, visibility 0s 140ms; }
+  .sidebar .official-logo { transition: width var(--menu-motion); }
+  .sidebar-nav { overflow-x: hidden; }
+  .sidebar-nav, .sidebar-account { transition: padding-inline var(--menu-motion); }
+  .nav-item, .account-trigger { overflow: hidden; white-space: nowrap; transition: padding-inline var(--menu-motion), background .16s, color .16s; }
+  .nav-text, .nav-label { transition: opacity 140ms ease 100ms, transform var(--menu-motion); }
+  .nav-label { white-space: nowrap; }
+  .menu-hidden .sidebar-brand { padding-inline: 0; }
+  .menu-hidden .official-logo-wrap {
+    width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, 0s, 120ms;
+  }
+  .menu-hidden .nav-text, .menu-hidden .nav-label { opacity: 0; transform: translateX(-6px); transition-delay: 0s; }
+  .menu-hidden .sidebar-nav, .menu-hidden .sidebar-account { padding-inline: 10px; }
+  .menu-hidden .nav-item { padding-inline: 16px 0; }
+  .menu-hidden .account-trigger { padding-inline: 9px 0; }
+  .menu-hidden .account-menu { left: 10px; right: auto; width: 250px; }
 }
 /* On a low window the items move closer together, so the whole menu fits without scrolling. */
 @media (min-width: 1025px) and (max-height: 820px) {
@@ -86,4 +104,10 @@
 @media (max-width: 640px) {
   .bottom-item.tablet-only { display: none; }
   .page-bar h1 { font-size: 22px; line-height: 28px; }
+}
+
+
+@media (min-width: 1025px) and (prefers-reduced-motion: reduce) {
+  .app-shell { --menu-motion: 0s; }
+  .app-shell .sidebar :is(.nav-text, .nav-label, .official-logo-wrap) { transition: none; }
 }

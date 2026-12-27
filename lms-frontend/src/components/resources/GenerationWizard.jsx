@@ -36,9 +36,29 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
   const [packs, templates, subjects] = queries.map(q => q.data || []);
   const programs = packs.filter(p => Number(p.is_active) && !p.archived_at);
   const selected = programs.filter(p => ids.includes(Number(p.id)));
-  const groups = selected.flatMap(p => drafts[p.id] || []);
   const subject = a => subjects.find(s => Number(s.id) === a.subject_id);
   const tutor = a => subject(a)?.tutors?.find(t => Number(t.id) === a.tutor_user_id);
+  const missing = new Map();
+  function noteMissing(message, group) {
+    if (!missing.has(message)) missing.set(message, []);
+    missing.get(message).push(group);
+  }
+  const groups = selected.flatMap(p => drafts[p.id] || []).map(group => {
+    const latest = templates.find(t => Number(t.id) === group.template_group_id);
+    if (latest) group = copyGroup(latest);
+    if (!group.subjects.length) noteMissing('Pa lëndë', group.name);
+    const assignments = group.subjects.map(a => {
+      if (tutor(a)) return a;
+      const course = subject(a);
+      if (course?.tutors?.length === 1) {
+        return { ...a, tutor_user_id: Number(course.tutors[0].id) };
+      }
+      const reason = course?.tutors?.length ? 'Zgjidhni mësimdhënësin te Grupet' : 'Caktoni mësimdhënës te Lëndët';
+      noteMissing(`${reason} · ${course?.name || a.subject_id}`, group.name);
+      return a;
+    });
+    return { ...group, subjects: assignments };
+  });
   const loading = queries.some(q => q.isLoading);
   const failed = queries.some(q => q.isError);
   const names = groups.map(g => g.name.trim().toLowerCase());
@@ -47,7 +67,7 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
     (!ids.length || selected.length !== ids.length) && 'Zgjidhni të paktën një program aktiv.',
     selected.some(p => !drafts[p.id]?.length) ? 'Zgjidhni të paktën një grup për çdo program.' :
       names.includes('') || new Set(names).size !== names.length ? 'Çdo grup duhet të ketë emër unik.' : '',
-    groups.some(g => !g.subjects.length || g.subjects.some(a => !tutor(a))) && 'Kontrolloni lëndët dhe mësimdhënësit te konfigurimi i grupeve.',
+    step === 2 && missing.size > 0 && 'Plotësoni caktimet e mësimdhënësve para krijimit.',
   ];
   const error = step ? errors.find(Boolean) : errors[0];
   function go(next) {
@@ -113,11 +133,15 @@ export default function GenerationWizard({ locationId, mutation, onClose }) {
       <p>Regjistrimi: {info.start_date} – {info.end_date}</p>
       <p>{selected.length} programe · {groups.length} grupe · {groups.reduce((n,g) => n + Number(g.max_students),0)} vende</p>
     </div>}
+    {step > 0 && missing.size > 0 && !loading && <div role="alert">
+      {[...missing].map(([message, names]) => <div key={message}>{message} ({names.join(', ')})</div>)}
+      <button type="button" className="secondary-button" onClick={() => queries.slice(1).forEach(query => query.refetch())}>Rifresko mësimdhënësit</button>
+    </div>}
     {step === 2 && selected.map(p => <section className="gw-stack" key={p.id}>
       <h3>{p.name}</h3>
-      {drafts[p.id].map(g => <div className="gw-group" key={g.template_group_id}>
+      {groups.filter(g => g.pack_id === Number(p.id)).map(g => <div className="gw-group" key={g.template_group_id}>
         <strong>{g.name} · {g.max_students} vende · {scheduleText(g.schedule) || 'Pa orar'}</strong>
-        {g.subjects.map(a => <p key={a.subject_id}>{subject(a)?.name} · {tutorName(tutor(a))}</p>)}
+        {g.subjects.map(a => <p key={a.subject_id}>{subject(a)?.name} · {tutorName(tutor(a)) || 'Pa mësimdhënës'}</p>)}
       </div>)}
     </section>)}
     {error && step > 0 && <p className="muted-copy">{error}</p>}

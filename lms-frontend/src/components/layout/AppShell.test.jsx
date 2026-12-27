@@ -55,14 +55,20 @@ describe('AppShell', () => {
     expect(within(quick()).getByRole('button', { name: 'Më shumë' })).toBeInTheDocument();
   });
 
-  it('hides the side menu and opens it again', async () => {
+  it('keeps navigation accessible when collapsed and restores the logo on expansion', async () => {
     open('administrator');
     const shell = side().closest('.app-shell');
+    const links = within(side()).getAllByRole('link');
     expect(shell).not.toHaveClass('menu-hidden');
     await userEvent.click(screen.getByRole('button', { name: 'Fshih menynë' }));
     expect(shell).toHaveClass('menu-hidden');
     expect(screen.getByRole('button', { name: 'Hap menynë' })).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Hap menynë' }));
+    for (const link of links) {
+      expect(link).toHaveAccessibleName(link.title);
+      expect(link.querySelector('svg')).toBeInTheDocument();
+    }
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('img', { name: 'SkyLab Education Center' })).toBeVisible();
     expect(shell).not.toHaveClass('menu-hidden');
     expect(screen.getByRole('button', { name: 'Fshih menynë' })).toHaveFocus();
   });

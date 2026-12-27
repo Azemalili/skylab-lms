@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { assignTeacher, getTeacher, getTeachers, unassignTeacher } from '../../api/teachersApi.js';
-import { listResource } from '../../api/resourceApi.js';
+import { getTeachers } from '../../api/teachersApi.js';
+import { changeSubjectTutor, listResource } from '../../api/resourceApi.js';
 import { getApiError } from '../../api/apiClient.js';
 import { useAuthStore } from '../../store/authStore.js';
 import Modal from '../../components/common/Modal.jsx';
@@ -11,36 +11,48 @@ import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
 
 function AssignmentDialog({ teacher, locationId, canUnassign, onClose }) {
-  const [groupId, setGroupId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const queryClient = useQueryClient();
-  const detail = useQuery({ queryKey: ['teacher', teacher.id, locationId], queryFn: () => getTeacher(teacher.id, locationId) });
-  const groups = useQuery({ queryKey: ['/groups', locationId, 'options'], queryFn: () => listResource('/groups', locationId) });
   const subjects = useQuery({ queryKey: ['/subjects', locationId, 'options'], queryFn: () => listResource('/subjects', locationId) });
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['teacher', teacher.id, locationId] });
-    queryClient.invalidateQueries({ queryKey: ['teachers', locationId] });
-  };
-  const assign = useMutation({
-    mutationFn: () => assignTeacher(teacher.id, { group_id: Number(groupId), subject_id: Number(subjectId) }),
-    onSuccess: () => { setGroupId(''); setSubjectId(''); refresh(); },
+  const assigned = (subject) => subject.tutors?.some(tutor => Number(tutor.id) === Number(teacher.id));
+  const current = (subjects.data || []).filter(assigned);
+  const available = (subjects.data || []).filter(subject => !assigned(subject));
+  const change = useMutation({
+    mutationFn: ({ id, add }) => changeSubjectTutor(id, Number(teacher.id), add, locationId),
+    onSuccess: async (_, { id }) => {
+      setSubjectId('');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['subject-tutors', id] }),
+        queryClient.invalidateQueries({ queryKey: ['/subjects', locationId] }),
+      ]);
+    },
   });
-  const remove = useMutation({ mutationFn: (id) => unassignTeacher(teacher.id, id), onSuccess: refresh });
-  const assignments = detail.data?.assignments || [];
   return (
-    <Modal side title={teacher.email} subtitle="Caktojeni këtë mësimdhënës në grupet dhe lëndët e degës." onClose={onClose} wide>
-      {(assign.isError || remove.isError) && <div className="form-error">{getApiError(assign.error || remove.error)}</div>}
-      <div className="assignment-list">
-        {detail.isLoading ? <Spinner /> : assignments.map((item) => (
-          <div key={item.id}><span><strong>{item.group_name}</strong><small>{item.subject_name} · Gjenerata {item.gjenerata_number}</small></span>{canUnassign && <button className="danger-text" onClick={() => remove.mutate(item.id)}>Hiq</button>}</div>
-        ))}
-        {!detail.isLoading && assignments.length === 0 && <p className="muted-copy">Ende nuk ka caktime në grupe.</p>}
-      </div>
-      <div className="inline-form">
-        <select value={groupId} onChange={(event) => setGroupId(event.target.value)}><option value="">Zgjidhni grupin</option>{(groups.data || []).map((row) => <option value={row.id} key={row.id}>{row.name}</option>)}</select>
-        <select value={subjectId} onChange={(event) => setSubjectId(event.target.value)}><option value="">Zgjidhni lëndën</option>{(subjects.data || []).map((row) => <option value={row.id} key={row.id}>{row.name}</option>)}</select>
-        <button className="primary-button" disabled={!groupId || !subjectId || assign.isPending} onClick={() => assign.mutate()}>Cakto</button>
-      </div>
+    <Modal side title={teacher.email} subtitle="Caktoni lëndët që mund të japë ky mësimdhënës." onClose={onClose}>
+      {change.isError && <div role="alert" className="form-error">{getApiError(change.error)}</div>}
+      {subjects.isLoading ? <Spinner /> : subjects.isError ? (
+        <div role="alert" className="form-error">{getApiError(subjects.error)}</div>
+      ) : <>
+        <div className="assignment-list">
+          {current.map(subject => (
+            <div key={subject.id}>
+              <strong>{subject.name}</strong>
+              {canUnassign && <button className="danger-text" disabled={change.isPending}
+                aria-label={`Hiq ${subject.name}`} onClick={() => change.mutate({ id: subject.id, add: false })}>Hiq</button>}
+            </div>
+          ))}
+          {!current.length && <p className="muted-copy">Ende nuk ka lëndë të caktuara.</p>}
+        </div>
+        {!teacher.is_active ? <p className="muted-copy">Mësimdhënësi duhet të jetë aktiv për të marrë lëndë.</p>
+          : available.length ? <div className="inline-form">
+            <select aria-label="Lënda" value={subjectId} disabled={change.isPending} onChange={event => setSubjectId(event.target.value)}>
+              <option value="">Zgjidhni lëndën</option>
+              {available.map(subject => <option value={subject.id} key={subject.id}>{subject.name}</option>)}
+            </select>
+            <button className="primary-button" disabled={!subjectId || change.isPending}
+              onClick={() => change.mutate({ id: Number(subjectId), add: true })}>Cakto</button>
+          </div> : <p className="muted-copy">{current.length ? 'Të gjitha lëndët janë caktuar.' : 'Nuk ka lëndë në këtë degë.'}</p>}
+      </>}
     </Modal>
   );
 }
@@ -64,7 +76,7 @@ export default function TeachersPage() {
             <td data-label="Degët">{row.locations}</td>
             <td data-label="Statusi"><span className={`status ${row.is_active ? 'active' : 'pending'}`}>{row.is_active ? 'Aktiv' : 'I ftuar'}</span></td>
             <td data-label="Hyrja e fundit">{row.last_login_at ? formatDate(row.last_login_at) : 'Asnjëherë'}</td>
-            <td>{canAssign && <RowActions name={row.email} actions={[{ label: 'Caktimet', onClick: () => setSelected(row) }]} />}</td>
+            <td>{canAssign && <RowActions name={row.email} actions={[{ label: 'Lëndët', onClick: () => setSelected(row) }]} />}</td>
           </tr>)}</tbody>
         </table>{rows.length === 0 && <div className="state-box"><strong>Nuk ka mësimdhënës në këtë degë</strong><p>Fillimisht ftoni një përdorues me rolin e mësimdhënësit.</p></div>}</div>}
       </section>

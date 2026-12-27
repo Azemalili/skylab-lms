@@ -13,6 +13,14 @@ class SubjectService {
     return repository.tutors(Number(id));
   }
 
+  async changeTutor(id, { tutor_id: tutorId, assigned } = {}) {
+    if (!Number.isSafeInteger(tutorId) || tutorId <= 0 || typeof assigned !== 'boolean') {
+      throw Object.assign(new Error('Caktimi i mësimdhënësit nuk është i vlefshëm.'), { statusCode: 422 });
+    }
+    await repository.changeTutor(Number(id), tutorId, assigned);
+    return { tutors: await repository.tutors(Number(id)) };
+  }
+
   async updateTutors(id, body) {
     if (!Array.isArray(body.tutor_ids)) {
       const error = new Error('tutor_ids must be an array.');

@@ -46,5 +46,8 @@ export const linkStudentToParent = async ({ parentId, studentId, relation }) =>
 export const getSubjectTutors = async (id) =>
   (await apiClient.get(`/subjects/${id}/tutors`)).data.data;
 
+export const changeSubjectTutor = async (id, tutorId, assigned, locationId) =>
+  (await apiClient.patch(`/subjects/${id}/tutors`, { tutor_id: tutorId, assigned, location_id: locationId })).data.data;
+
 export const saveSubjectTutors = async (id, tutorIds) =>
   (await apiClient.put(`/subjects/${id}/tutors`, { tutor_ids: tutorIds })).data.data;

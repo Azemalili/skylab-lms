@@ -4,15 +4,26 @@ const db = require('../../../config/database');
 
 class SubjectRepository {
   async tutors(id) {
-    const [rows] = await db.execute(
-      `SELECT u.id, u.name, u.email
-       FROM subject_tutors st
-       JOIN users u ON u.id = st.user_id
-       WHERE st.subject_id = ? AND u.deleted_at IS NULL
-       ORDER BY COALESCE(u.name, u.email)`,
-      [id]
+    return SubjectModel.tutors(id);
+  }
+
+  async changeTutor(id, tutorId, assigned) {
+    if (!assigned) {
+      await db.execute('DELETE FROM subject_tutors WHERE subject_id = ? AND user_id = ?', [id, tutorId]);
+      return;
+    }
+    const [result] = await db.execute(
+      `INSERT INTO subject_tutors (subject_id, user_id)
+       SELECT s.id, u.id FROM subjects s
+       JOIN user_roles ur ON ur.location_id = s.location_id
+       JOIN roles r ON r.id = ur.role_id AND r.name = 'teacher'
+       JOIN users u ON u.id = ur.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+       WHERE s.id = ? AND u.id = ?
+       ON DUPLICATE KEY UPDATE user_id = subject_tutors.user_id`, [id, tutorId]
     );
-    return rows;
+    if (!result.affectedRows && !(await this.tutors(id)).some(t => Number(t.id) === tutorId)) {
+      throw Object.assign(new Error('Ky mësimdhënës nuk është aktiv në degën e lëndës.'), { statusCode: 422 });
+    }
   }
 
   async saveTutors(id, tutorIds) {
