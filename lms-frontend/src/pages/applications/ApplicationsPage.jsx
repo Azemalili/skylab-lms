@@ -10,13 +10,17 @@ import PageHeading from '../../components/layout/PageHeading.jsx';
 import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
 import { scheduleText, statusLabel } from '../../utils/labels.js';
+import ApplicationFilters from './ApplicationFilters.jsx';
+import { filterApplications, filterOptions, fitFilters, noFilters } from './applicationFilters.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+const noRows = [];
 
 export default function ApplicationsPage() {
   const locationId = useAuthStore((state) => state.activeContext?.location_id);
   const client = useQueryClient();
-  const [search, setSearch] = useState('');
+  const [chosenFilters, setFilters] = useState(noFilters);
   const [editing, setEditing] = useState(null);
   const [accepting, setAccepting] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -29,14 +33,16 @@ export default function ApplicationsPage() {
   const editMutation = useMutation({ mutationFn: () => updateApplication(editing.id, editForm), onSuccess: () => done('Aplikimi u përditësua.') });
   const removeMutation = useMutation({ mutationFn: () => removeApplication(removing.id), onSuccess: () => done('Aplikimi u hoq.') });
   const acceptMutation = useMutation({ mutationFn: () => acceptApplication(accepting.id, acceptForm), onSuccess: () => done('Aplikimi u pranua dhe nxënësi u regjistrua.') });
-  const rows = useMemo(() => (applications.data || []).filter((row) => `${row.student_first_name} ${row.student_last_name} ${row.parent_first_name} ${row.parent_last_name} ${row.pack_name || ''} ${row.group_name || ''} ${statusLabel(row.status)}`.toLowerCase().includes(search.toLowerCase())), [applications.data, search]);
+  const all = applications.data || noRows;
+  const filters = useMemo(() => fitFilters(all, chosenFilters), [all, chosenFilters]);
+  const rows = useMemo(() => filterApplications(all, filters), [all, filters]);
   const openEdit = (row) => { setEditing(row); setEditForm({ notes: row.notes || '' }); editMutation.reset(); };
   const openAccept = (row) => { setAccepting(row); setAcceptForm({ base_amount: row.base_price ?? '', discount_amount: 0, discount_reason: '', scholarship: 0, enrolled_at: today() }); acceptMutation.reset(); };
 
   return <>
     <PageHeading eyebrow="Pranimet" title="Aplikimet" description="Shikoni aplikimet dhe regjistroni nxënësit e pranuar." />
     {toast && <div className="toast">{toast}</div>}
-    <section className="panel"><div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko aplikimet" /></label><span className="result-count">{rows.length} regjistrime</span></div>
+    <section className="panel"><ApplicationFilters filters={filters} options={filterOptions(all, filters)} count={rows.length} onChange={(next) => setFilters(fitFilters(all, next))} />
       {applications.isLoading ? <div className="state-box"><Spinner /></div> : applications.isError ? <div className="state-box error">{getApiError(applications.error)}</div> : <div className="table-wrap"><table className="as-cards dense">
         <thead><tr><th>Nxënësi</th><th>Prindi</th><th>Gjenerata</th><th>Programi</th><th>Grupi</th><th>Statusi</th><th>Shënime</th><th>Dorëzuar</th><th /></tr></thead>
         <tbody>{rows.map((row) => <tr key={row.id}>
