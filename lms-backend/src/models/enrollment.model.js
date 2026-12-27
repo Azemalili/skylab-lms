@@ -11,13 +11,14 @@ class EnrollmentModel {
               JOIN curriculum c ON c.id = cu.curriculum_id
               WHERE cu.group_id = g.id AND c.location_id = g.location_id
                 AND c.pack_id = g.pack_id) AS current_level,
-             gg.number AS gjenerata_number,
+             gg.number AS gjenerata_number, l.time_zone AS branch_time_zone,
              g.name    AS group_name,
              p.name    AS pack_name
       FROM enrollments e
       JOIN students  s  ON s.id  = e.student_id
       JOIN gjenerata gg ON gg.id = e.gjenerata_id
       JOIN \`groups\`  g  ON g.id  = e.group_id
+      JOIN locations l ON l.id = g.location_id
       JOIN packs     p  ON p.id  = e.pack_id
     `;
     const params = [];
