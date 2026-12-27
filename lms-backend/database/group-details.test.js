@@ -65,3 +65,23 @@ test('a group no generation uses has an empty list', async () => {
 test('an unknown group is not found', async () => {
   await assert.rejects(groups.details(0), (error) => error.statusCode === 404);
 });
+
+test('the list counts places and active students only in active generations that have not ended', async () => {
+  const [[{ highest }]] = await db.execute('SELECT MAX(number) AS highest FROM gjenerata');
+  const template = await insert('INSERT INTO program_group_templates (location_id, pack_id, name, max_students, schedule) VALUES (?, ?, ?, 12, ?)', [branch, pack, 'Counted', 'Monday 17:00']);
+  const copy = async (offset, endDate, active, statuses) => {
+    const generation = await insert("INSERT INTO gjenerata (location_id, number, name, start_date, end_date, is_active) VALUES (?, ?, ?, '2020-01-01', ?, ?)", [branch, highest + offset, `Counted ${offset}`, endDate, active]);
+    const copied = await insert('INSERT INTO `groups` (gjenerata_id, pack_id, template_group_id, location_id, name, max_students) VALUES (?, ?, ?, ?, ?, 10)', [generation, pack, template, branch, 'Counted']);
+    for (const status of statuses) {
+      const student = await insert("INSERT INTO students (location_id, first_name, last_name, birthdate, gender) VALUES (?, 'Test', 'Student', '2016-01-01', 'F')", [branch]);
+      await db.execute("INSERT INTO enrollments (student_id, gjenerata_id, group_id, pack_id, base_amount, total_amount, status, enrolled_at) VALUES (?, ?, ?, ?, 1000, 1000, ?, '2026-02-02')", [student, generation, copied, pack, status]);
+    }
+  };
+  await copy(1, '2099-06-30', 1, ['active', 'active', 'dropped']);
+  await copy(2, '2099-06-30', 1, []);
+  await copy(3, '2020-06-30', 1, ['active']);
+  await copy(4, '2099-06-30', 0, ['active']);
+  const byName = Object.fromEntries((await groups.list({ location_id: branch })).map((row) => [row.name, row]));
+  assert.deepEqual([byName.Counted.places_taken, byName.Counted.places_total], [2, 20]);
+  assert.deepEqual([byName.Unused.places_taken, byName.Unused.places_total], [0, 0]);
+});

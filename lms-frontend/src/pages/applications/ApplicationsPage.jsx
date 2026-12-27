@@ -11,7 +11,8 @@ import Spinner from '../../components/common/Spinner.jsx';
 import { formatDate } from '../../utils/date.js';
 import { scheduleText, statusLabel } from '../../utils/labels.js';
 import ApplicationFilters from './ApplicationFilters.jsx';
-import { filterApplications, filterOptions, fitFilters, noFilters } from './applicationFilters.js';
+import { applicationFilters, filterApplications } from './applicationFilters.js';
+import { emptyFilters, filterOptions, fitFilters } from '../../utils/tableFilters.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -20,7 +21,7 @@ const noRows = [];
 export default function ApplicationsPage() {
   const locationId = useAuthStore((state) => state.activeContext?.location_id);
   const client = useQueryClient();
-  const [chosenFilters, setFilters] = useState(noFilters);
+  const [chosenFilters, setFilters] = useState(() => emptyFilters(applicationFilters));
   const [editing, setEditing] = useState(null);
   const [accepting, setAccepting] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -34,7 +35,7 @@ export default function ApplicationsPage() {
   const removeMutation = useMutation({ mutationFn: () => removeApplication(removing.id), onSuccess: () => done('Aplikimi u hoq.') });
   const acceptMutation = useMutation({ mutationFn: () => acceptApplication(accepting.id, acceptForm), onSuccess: () => done('Aplikimi u pranua dhe nxënësi u regjistrua.') });
   const all = applications.data || noRows;
-  const filters = useMemo(() => fitFilters(all, chosenFilters), [all, chosenFilters]);
+  const filters = useMemo(() => fitFilters(all, chosenFilters, applicationFilters), [all, chosenFilters]);
   const rows = useMemo(() => filterApplications(all, filters), [all, filters]);
   const openEdit = (row) => { setEditing(row); setEditForm({ notes: row.notes || '' }); editMutation.reset(); };
   const openAccept = (row) => { setAccepting(row); setAcceptForm({ base_amount: row.base_price ?? '', discount_amount: 0, discount_reason: '', scholarship: 0, enrolled_at: today() }); acceptMutation.reset(); };
@@ -42,7 +43,7 @@ export default function ApplicationsPage() {
   return <>
     <PageHeading eyebrow="Pranimet" title="Aplikimet" description="Shikoni aplikimet dhe regjistroni nxënësit e pranuar." />
     {toast && <div className="toast">{toast}</div>}
-    <section className="panel"><ApplicationFilters filters={filters} options={filterOptions(all, filters)} count={rows.length} onChange={(next) => setFilters(fitFilters(all, next))} />
+    <section className="panel"><ApplicationFilters filters={filters} options={filterOptions(all, filters, applicationFilters)} count={rows.length} onChange={(next) => setFilters(fitFilters(all, next, applicationFilters))} />
       {applications.isLoading ? <div className="state-box"><Spinner /></div> : applications.isError ? <div className="state-box error">{getApiError(applications.error)}</div> : <div className="table-wrap"><table className="as-cards dense">
         <thead><tr><th>Nxënësi</th><th>Prindi</th><th>Gjenerata</th><th>Programi</th><th>Grupi</th><th>Statusi</th><th>Shënime</th><th>Dorëzuar</th><th /></tr></thead>
         <tbody>{rows.map((row) => <tr key={row.id}>

@@ -1,0 +1,31 @@
+/* The rings above the groups table. Text keeps the normal text colours. */
+.app-shell {
+  --chart: #1c69a8;
+  --chart-strong: #0a3f75;
+  --chart-track: #e3eef7;
+
+  .chart { margin-bottom: 20px; padding: 16px 18px 18px; border: 1px solid var(--hair-2); border-radius: 12px; background: #fff; }
+  .chart h2 { margin: 0 0 2px; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 22px; }
+  .chart p { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; line-height: 19px; }
+  .chart .chart-foot { margin: 14px 0 0; }
+
+  .gauges { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px; }
+  .gauge { display: grid; align-content: start; justify-items: center; padding: 6px 4px; border-radius: 10px; color: var(--ink); text-align: center; }
+  .gauge:hover { background: var(--hover); }
+  .gauge svg { width: 92px; height: 92px; }
+  .gauge circle { fill: none; stroke-width: 8; }
+  .gauge-track { stroke: var(--chart-track); }
+  .gauge-fill { stroke: var(--chart); }
+  .gauge:hover .gauge-fill { stroke: var(--chart-strong); }
+  .gauge text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }
+  .gauge strong { max-width: 100%; margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 19px; overflow-wrap: anywhere; text-wrap: balance; }
+  .gauge small { color: var(--ink-2); font-size: 13px; line-height: 18px; }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    .chart { margin-bottom: 16px; padding: 14px; }
+    .gauges { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; }
+    .gauge svg { width: 80px; height: 80px; }
+  }
+}

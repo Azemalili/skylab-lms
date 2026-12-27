@@ -17,7 +17,21 @@ class GroupTemplateRepository {
        WHERE pgt.location_id = ?${includeArchived ? '' : ' AND pgt.archived_at IS NULL'} ORDER BY pgt.name`,
       [locationId]
     );
-    return Promise.all(rows.map((row) => this.withSubjects(this.hydrate(row))));
+    const places = await this.findPlaces(locationId);
+    return Promise.all(rows.map((row) => this.withSubjects({ ...this.hydrate(row), ...(places.get(row.id) || { places_total: 0, places_taken: 0 }) })));
+  }
+
+  /** Places and active students per group, over its copies in active generations that have not ended. */
+  async findPlaces(locationId) {
+    const [rows] = await db.execute(
+      `SELECT g.template_group_id, SUM(g.max_students) AS places_total,
+              SUM((SELECT COUNT(*) FROM enrollments e WHERE e.group_id = g.id AND e.status = 'active')) AS places_taken
+       FROM \`groups\` g
+       JOIN gjenerata gg ON gg.id = g.gjenerata_id AND gg.is_active = 1 AND gg.end_date >= CURRENT_DATE
+       WHERE g.location_id = ? AND g.template_group_id IS NOT NULL
+       GROUP BY g.template_group_id`, [locationId]
+    );
+    return new Map(rows.map((row) => [row.template_group_id, { places_total: Number(row.places_total), places_taken: Number(row.places_taken) }]));
   }
 
   async findById(id) {

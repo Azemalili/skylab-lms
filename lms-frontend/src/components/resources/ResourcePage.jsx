@@ -8,12 +8,16 @@ import Modal from '../common/Modal.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Spinner from '../common/Spinner.jsx';
 import RowActions from '../common/RowActions.jsx';
+import TableFilters from '../common/TableFilters.jsx';
 import PageHeading from '../layout/PageHeading.jsx';
 import ResourceForm from './ResourceForm.jsx';
 import SubjectTutorsForm from './SubjectTutorsForm.jsx';
 import GroupTemplateForm from './GroupTemplateForm.jsx';
 import { formatDate } from '../../utils/date.js';
 import { scheduleText } from '../../utils/labels.js';
+import { emptyFilters, filterOptions, fitFilters, isFiltered, matchesFilters } from '../../utils/tableFilters.js';
+
+const noFilters = [];
 
 const valueAt = (row, column) => {
   const value = column.render ? column.render(row) : row[column.key];
@@ -25,8 +29,9 @@ const valueAt = (row, column) => {
   return value ?? '—';
 };
 
-export default function ResourcePage({ config }) {
-  const [search, setSearch] = useState('');
+export default function ResourcePage({ config, Charts }) {
+  const defs = config.filters || noFilters;
+  const [chosenFilters, setFilters] = useState(() => emptyFilters(defs));
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [deleting, setDeleting] = useState(null);
@@ -137,14 +142,17 @@ export default function ResourcePage({ config }) {
     },
   });
 
+  const listed = useMemo(
+    () => (listQuery.data || []).filter((row) => !canArchive || Boolean(row.archived_at) === showArchived),
+    [listQuery.data, canArchive, showArchived]
+  );
+  const filters = useMemo(() => fitFilters(listed, chosenFilters, defs), [listed, chosenFilters, defs]);
   const rows = useMemo(() => {
-    const term = search.toLowerCase();
-    return (listQuery.data || []).filter((row) =>
-      (!canArchive || Boolean(row.archived_at) === showArchived) && config.searchKeys.some((keyName) =>
-        (keyName === 'schedule' ? scheduleText(row.schedule) : String(row[keyName] ?? '')).toLowerCase().includes(term)
-      )
-    );
-  }, [listQuery.data, search, config.searchKeys, canArchive, showArchived]);
+    const term = filters.search.toLowerCase();
+    return listed.filter((row) => matchesFilters(row, filters, defs) && config.searchKeys.some((keyName) =>
+      (keyName === 'schedule' ? scheduleText(row.schedule) : String(row[keyName] ?? '')).toLowerCase().includes(term)
+    ));
+  }, [listed, filters, defs, config.searchKeys]);
 
   const openCreate = () => { setEditing(null); setShowForm(true); saveMutation.reset(); };
   const openEdit = (row) => { setEditing(row); setShowForm(true); saveMutation.reset(); };
@@ -161,11 +169,14 @@ export default function ResourcePage({ config }) {
         {canWrite && <button className="primary-button" onClick={openCreate}>+ Shto {config.addName}</button>}
       </PageHeading>
       {toast && <div className="toast">{toast}</div>}
+      {Charts && !showArchived && listed.length > 0 && <Charts rows={rows} />}
       <section className="panel">
         <div className="table-toolbar">
-          <label className="search-box"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Kërko te ${config.title.toLowerCase()}`} /></label>
+          <label className="search-box"><span>⌕</span><input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} placeholder={`Kërko te ${config.title.toLowerCase()}`} /></label>
           {canArchive && <div className="archive-tabs"><button type="button" className={!showArchived ? 'active' : ''} onClick={() => setShowArchived(false)}>Aktuale</button><button type="button" className={showArchived ? 'active' : ''} onClick={() => setShowArchived(true)}>Arkivo</button></div>}
-          <span className="result-count">{rows.length} regjistrime</span>
+          {defs.length > 0
+            ? <TableFilters defs={defs} filters={filters} options={filterOptions(listed, filters, defs)} count={rows.length} onChange={(next) => setFilters(fitFilters(listed, next, defs))} />
+            : <span className="result-count">{rows.length} regjistrime</span>}
         </div>
         {listQuery.isLoading ? (
           <div className="state-box"><Spinner /><p>Duke ngarkuar {config.title.toLowerCase()}…</p></div>
@@ -196,7 +207,8 @@ export default function ResourcePage({ config }) {
                 ))}
               </tbody>
             </table>
-            {rows.length === 0 && <div className="state-box"><strong>Ende nuk ka {config.title.toLowerCase()}</strong><p>{canWrite ? `Shtoni të parin: ${config.singular.toLowerCase()} për këtë degë.` : 'Nuk ka regjistrime për këtë degë.'}</p></div>}
+            {rows.length === 0 && isFiltered(filters) && <div className="state-box"><strong>Nuk u gjet asgjë</strong><p>Provoni një kërkim ose filtër tjetër.</p></div>}
+            {rows.length === 0 && !isFiltered(filters) && <div className="state-box"><strong>Ende nuk ka {config.title.toLowerCase()}</strong><p>{canWrite ? `Shtoni të parin: ${config.singular.toLowerCase()} për këtë degë.` : 'Nuk ka regjistrime për këtë degë.'}</p></div>}
           </div>
         )}
       </section>

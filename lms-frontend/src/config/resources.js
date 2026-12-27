@@ -1,4 +1,4 @@
-import { scheduleText } from '../utils/labels.js';
+import { dayLabel, dayNames, scheduleText } from '../utils/labels.js';
 
 const activeField = { name: 'is_active', label: 'Statusi', type: 'checkbox', defaultValue: true, full: true };
 const isUsableProgram = (row) => row.is_active && !row.archived_at;
@@ -68,6 +68,13 @@ export const resourceConfigs = {
     searchKeys: ['name', 'schedule'], writeRoles: ['administrator', 'admin', 'head_of_education'], deleteRoles: ['administrator', 'admin'],
     archiveRoles: ['administrator', 'admin', 'head_of_education'],
     customForm: 'group-template', detailsPath: '/groups',
+    filters: [
+      { key: 'program', label: 'Programi', all: 'Çdo program', values: (row) => [row.pack_name || 'Pa program'], last: 'Pa program' },
+      { key: 'day', label: 'Dita', all: 'Çdo ditë', values: (row) => (row.schedule_days || []).map((item) => dayLabel(item.day)), order: dayNames.map(dayLabel) },
+      { key: 'subject', label: 'Lënda', all: 'Çdo lëndë', values: (row) => (row.subjects || []).map((item) => item.subject_name) },
+      { key: 'teacher', label: 'Mësimdhënësi', all: 'Çdo mësimdhënës', values: (row) => (row.subjects || []).map((item) => item.tutor_name || item.tutor_email) },
+      { key: 'status', label: 'Statusi', all: 'Çdo status', values: (row) => [row.is_active ? 'Aktiv' : 'Joaktiv'] },
+    ],
     references: [
       { key: 'subjects', endpoint: '/subjects', label: (row) => row.name },
       { key: 'programs', endpoint: '/packs', label: (row) => row.name, filter: isUsableProgram },
