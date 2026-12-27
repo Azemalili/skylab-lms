@@ -58,6 +58,9 @@ export default function GroupTemplateForm({ record, locationId, mutation, subjec
     subjects: record ? current.subjects : subjectsForProgram(current.subjects, programs.find((item) => String(item.id) === value), subjects),
   }));
 
+  const program = programs.find((item) => String(item.id) === String(form.pack_id));
+  const programHasNoSubjects = !record && program && !program.raw?.subject_ids?.length;
+
   return <form className="resource-form" onSubmit={(event) => {
     event.preventDefault();
     mutation.mutate({
@@ -76,6 +79,7 @@ export default function GroupTemplateForm({ record, locationId, mutation, subjec
     </div>
     <div className="assignment-list">
       <strong>Lëndët dhe mësimdhënësit</strong>
+      {programHasNoSubjects && <p className="muted-copy">Ky program nuk ka lëndë të caktuara. Shtoni lëndët këtu, ose caktojini te “Programet” që të plotësohen vetë.</p>}
       {form.subjects.map((assignment, index) => {
         const subject = subjects.find((item) => Number(item.id) === Number(assignment.subject_id));
         return <div className="subject-assignment" key={index}>

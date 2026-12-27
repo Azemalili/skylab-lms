@@ -10,6 +10,7 @@ const subjects = [subject(1, 'Robotikë', [drita]), subject(2, 'Matematikë', [d
 const programs = [
   { id: 7, label: 'Teknologji', raw: { subject_ids: [1, 2] } },
   { id: 8, label: 'Shkencë', raw: { subject_ids: [2, 3] } },
+  { id: 9, label: 'Fëmijët', raw: { subject_ids: [] } },
 ];
 const record = {
   id: 5, name: 'Grupi A', pack_id: 7, max_students: 12, is_active: 1, active_from_month: '2026-09', active_to_month: '2027-01',
@@ -70,6 +71,16 @@ describe('GroupTemplateForm program subjects', () => {
     const { picked } = open();
     await choose('Shkencë');
     expect(picked()[1]).toEqual(['Fizikë', 'Nuk ka mësimdhënës të caktuar']);
+  });
+
+  it('explains why nothing is filled in when the program has no subjects', async () => {
+    open();
+    const hint = 'Ky program nuk ka lëndë të caktuara. Shtoni lëndët këtu, ose caktojini te “Programet” që të plotësohen vetë.';
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    await choose('Fëmijët');
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    await choose('Teknologji');
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 
   it('fills in nothing when an existing group is edited', async () => {
