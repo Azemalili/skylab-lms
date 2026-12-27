@@ -1,41 +1,73 @@
-import { useQueries } from '@tanstack/react-query';
-import { roleLabels } from '../config/navigation.js';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { getApiError } from '../api/apiClient.js';
+import { getOverview } from '../api/overviewApi.js';
+import Spinner from '../components/common/Spinner.jsx';
+import Notifications from '../components/layout/Notifications.jsx';
 import PageHeading from '../components/layout/PageHeading.jsx';
 import { useAuthStore } from '../store/authStore.js';
-import { listResource } from '../api/resourceApi.js';
+import { formatDay } from '../utils/date.js';
+
+const lessonStates = {
+  saved: { label: 'Vijueshmëria u ruajt', className: 'approved' },
+  missing: { label: 'Pa vijueshmëri', className: 'rejected' },
+};
+const groupCount = (count) => `${count} ${count === 1 ? 'grup' : 'grupe'}`;
+
+function Section({ title, note, children }) {
+  return (
+    <section className="overview-card" aria-label={title}>
+      <header><h2>{title}</h2>{note && <span>{note}</span>}</header>
+      {children || <p className="overview-empty">Nuk ka të dhëna</p>}
+    </section>
+  );
+}
+
+function Lesson({ lesson }) {
+  const state = lessonStates[lesson.state];
+  return (
+    <li className={`track-${lesson.pack_id % 3}`}>
+      <div><strong>{lesson.start_time} · {lesson.pack_name} · {lesson.group_name}</strong><small>{lesson.teachers || 'Pa mësimdhënës'}</small></div>
+      {state
+        ? <span className={`status ${state.className}`}>{state.label}</span>
+        : <span className="status" title="Mësimi nuk ka përfunduar"><span className="sr-only">Mësimi nuk ka përfunduar</span></span>}
+    </li>
+  );
+}
 
 export default function OverviewPage() {
-  const activeContext = useAuthStore((state) => state.activeContext);
-  const locationId = activeContext.location_id;
-  const queries = useQueries({
-    queries: [
-      ['/students', 'students'],
-      ['/groups', 'groups'],
-      ['/enrollments', 'enrollments'],
-      ['/payments', 'payments'],
-    ].map(([endpoint, key]) => ({
-      queryKey: [endpoint, locationId, 'overview'],
-      queryFn: () => listResource(endpoint, locationId),
-      enabled: Boolean(locationId),
-      meta: { key },
-    })),
+  const { role, location_id: locationId } = useAuthStore((state) => state.activeContext);
+  const overview = useQuery({
+    queryKey: ['/overview', locationId, role],
+    queryFn: () => getOverview(locationId, role),
+    enabled: Boolean(locationId),
+    staleTime: 0,
   });
-  const [students, groups, enrollments, payments] = queries.map((query) => query.data || []);
-  const cards = [
-    { value: students.filter((row) => row.is_active).length, label: 'Nxënës aktivë', note: 'Regjistrimet aktuale të nxënësve' },
-    { value: groups.filter((row) => row.is_active).length, label: 'Grupe aktive', note: 'Aktive në këtë degë' },
-    { value: enrollments.filter((row) => row.status === 'active').length, label: 'Regjistrime aktive', note: 'Nxënës të regjistruar aktualisht' },
-    { value: payments.length, label: 'Regjistrimet e pagesave', note: `${payments.reduce((sum, row) => sum + Number(row.amount || 0), 0).toLocaleString()} MKD të pranuara` },
+  const { stats, lessons = [], date } = overview.data || {};
+  const numbers = [
+    { label: 'Nxënës aktivë', value: stats?.students, note: stats && groupCount(stats.groups) },
+    { label: 'Vende të lira në grupe', value: stats?.free_places, note: stats && `${groupCount(stats.groups_with_places)} me vende` },
+    { label: 'Regjistrimet e muajit', value: stats?.month_enrollments },
   ];
+
   return (
     <>
-      <PageHeading eyebrow="Përmbledhja e hapësirës së punës" title="Mirëdita" description="Kjo është pasqyra operative për degën tuaj aktuale."><span className="role-pill">{roleLabels[activeContext.role]}</span></PageHeading>
-      <div className="stat-strip">
-        {cards.map((card) => <article key={card.label}><span>{card.value}</span><strong>{card.label}</strong><small>{card.note}</small></article>)}
+      <PageHeading title="Përmbledhje"><Notifications /></PageHeading>
+      <div className="overview-page">
+        <div className="overview-numbers">
+          {numbers.map(({ label, value, note }) => <article key={label}><span>{label}</span><strong>{value ?? '–'}</strong>{note && <small>{note}</small>}</article>)}
+          {role !== 'teacher' && <Link className="primary-button" to="/applications">Regjistrim i ri</Link>}
+        </div>
+        {overview.isLoading ? <div className="state-box"><Spinner /></div>
+          : overview.isError ? <div className="state-box error">{getApiError(overview.error)}</div>
+            : <div className="overview-sections">
+              <Section title="Mësimet e sotme" note={date && formatDay(date)}>
+                {lessons.length > 0 && <ul className="lesson-list">{lessons.map((lesson) => <Lesson key={`${lesson.group_id}-${lesson.start_time}`} lesson={lesson} />)}</ul>}
+              </Section>
+              {/* The LMS does not store tasks yet. */}
+              <Section title="Detyrat e mia" />
+            </div>}
       </div>
-      <section className="section-card">
-        <span className="eyebrow">Operacionet e degës</span><h2>Hapësira juaj SkyLab është e lidhur.</h2><p>Përdorni navigimin për të menaxhuar njerëzit, strukturën akademike, vijueshmërinë, pagesat dhe zhvillimin e nxënësve në këtë degë.</p>
-      </section>
     </>
   );
 }

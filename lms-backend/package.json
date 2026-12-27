@@ -8,6 +8,7 @@
     "test:messages": "node --test --test-reporter=spec src/shared/albanian-message.test.js src/config/mailer.test.js",
     "test:groups": "node --test --test-reporter=spec database/group-details.test.js",
     "test:applications": "node --test --test-reporter=spec database/application-reject.test.js",
+    "test:overview": "node --test --test-reporter=spec database/overview.test.js",
     "test:programs": "node --test --test-reporter=spec database/program-subjects.test.js",
     "test:workflow": "node database/program-generation-flow-test.js",
     "start": "node server.js",

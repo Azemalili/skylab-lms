@@ -30,6 +30,7 @@ app.use('/api/v1', apiLimiter);
 
 // ── API v1 Routes ────────────────────────────────────────
 app.use('/api/v1/auth',        require('./api/v1/auth/auth.routes'));
+app.use('/api/v1/overview',    require('./api/v1/overview/overview.routes'));
 app.use('/api/v1/locations',   require('./api/v1/location/location.routes'));
 app.use('/api/v1/packs',       require('./api/v1/pack/pack.routes'));
 app.use('/api/v1/generation',  require('./api/v1/generation/generation.routes'));
