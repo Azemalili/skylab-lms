@@ -6,12 +6,12 @@ import Spinner from '../../components/common/Spinner.jsx';
 import PageHeading from '../../components/layout/PageHeading.jsx';
 import { useAuthStore } from '../../store/authStore.js';
 import { formatDate, formatMonth } from '../../utils/date.js';
-import { dayLabel, scheduleText, statusLabel } from '../../utils/labels.js';
+import { dayLabel, scheduleText } from '../../utils/labels.js';
 
 const backLink = <Link className="secondary-button" to="/groups" aria-label="Kthehu te grupet"><span aria-hidden="true">←</span> Grupet</Link>;
 
-function Section({ title, note, children }) {
-  return <section className="panel detail-section" aria-label={title}><h2>{title}{note && <small>{note}</small>}</h2>{children}</section>;
+function Section({ title, children }) {
+  return <section className="panel detail-section" aria-label={title}><h2>{title}</h2>{children}</section>;
 }
 
 function Facts({ group }) {
@@ -43,26 +43,12 @@ function Subjects({ subjects = [] }) {
   </Section>;
 }
 
-/** Every enrolment of every generation in one list, newest generation first; a student in two generations appears twice. */
-function Students({ generations }) {
-  const students = generations.flatMap((generation) => generation.students.map((student) => ({ ...student, generation })));
-  return <Section title="Nxënësit e regjistruar" note={students.length > 0 && `${students.length} ${students.length === 1 ? 'regjistrim' : 'regjistrime'}`}>
-    {students.length
-      ? <ul className="detail-list detail-students">{students.map((student) => <li key={`${student.generation.group_id}-${student.id}-${student.enrolled_at}`}>
-        <strong>{student.first_name} {student.last_name}</strong>
-        <span>{student.generation.name} · Regjistruar më {formatDate(student.enrolled_at)}</span>
-        <span className={`status ${student.status}`}>{statusLabel(student.status)}</span>
-      </li>)}</ul>
-      : <p className="muted-copy">Ende nuk ka nxënës të regjistruar.</p>}
-  </Section>;
-}
-
 function Generations({ generations }) {
   return <Section title="Gjeneratat">
     {generations.length
       ? <ul className="detail-list detail-generations">{generations.map((generation) => <li key={generation.group_id}>
         <div><strong>{generation.name}</strong><p>Gjenerata {generation.number} · {formatDate(generation.start_date)} – {formatDate(generation.end_date)}</p></div>
-        <span>{generation.students.filter((student) => student.status === 'active').length} nga {generation.max_students} vende të zëna</span>
+        <span>{generation.places_taken} nga {generation.max_students} vende të zëna</span>
         <span className={`status ${generation.is_active ? 'active' : 'inactive'}`}>{generation.is_active ? 'Aktiv' : 'Joaktiv'}</span>
       </li>)}</ul>
       : <p className="muted-copy">Ky grup nuk përdoret ende në asnjë gjeneratë.</p>}
@@ -88,10 +74,7 @@ export default function GroupDetailsPage() {
     <div className="detail-page">
       <Facts group={group} />
       <div className="detail-columns"><Schedule group={group} /><Subjects subjects={group.subjects} /></div>
-      {group.generations && <>
-        <Students generations={group.generations} />
-        <Generations generations={group.generations} />
-      </>}
+      {group.generations && <Generations generations={group.generations} />}
     </div>
   </>;
 }

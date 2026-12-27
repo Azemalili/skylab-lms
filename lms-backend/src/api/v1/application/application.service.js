@@ -27,6 +27,12 @@ class ApplicationService {
     return { message: 'Application removed.' };
   }
 
+  async reject(id) {
+    await this.show(id);
+    if (!await repository.markRejected(Number(id))) throw error('Only pending applications can be rejected.', 409);
+    return { message: 'Application rejected.' };
+  }
+
   async accept(id, body) {
     const application = await this.show(id);
     if (application.status !== 'pending') throw error('Only pending applications can be accepted.', 409);

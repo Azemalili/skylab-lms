@@ -15,3 +15,6 @@ export const formatDate = (value, fallback = 'Nuk është dhënë') => {
   // Chrome has no Albanian dates (it falls back to English), so the month comes from our own list.
   return Number.isNaN(date.getTime()) ? fallback : `${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
 };
+
+/** "2026-12-14" becomes "14 dhjetor". */
+export const formatDay = (value) => formatDate(value, '').replace(/ \d{4}$/, '');

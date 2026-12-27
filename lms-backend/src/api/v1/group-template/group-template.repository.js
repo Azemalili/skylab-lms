@@ -56,26 +56,16 @@ class GroupTemplateRepository {
     return { ...row, subjects };
   }
 
-  /** The generations that use this group, newest first, each with its enrolled students. */
+  /** The generations that use this group, newest first, each with the places taken by active students. */
   async findGenerations(id) {
     const [generations] = await db.execute(
-      `SELECT g.id AS group_id, g.max_students, gg.name, gg.number, gg.start_date, gg.end_date, gg.is_active
+      `SELECT g.id AS group_id, g.max_students, gg.name, gg.number, gg.start_date, gg.end_date, gg.is_active,
+              (SELECT COUNT(*) FROM enrollments e WHERE e.group_id = g.id AND e.status = 'active') AS places_taken
        FROM \`groups\` g
        JOIN gjenerata gg ON gg.id = g.gjenerata_id
        WHERE g.template_group_id = ? ORDER BY gg.start_date DESC, gg.number DESC`, [id]
     );
-    const [students] = await db.execute(
-      `SELECT e.group_id, s.id, s.first_name, s.last_name, e.status, e.enrolled_at
-       FROM enrollments e
-       JOIN \`groups\` g ON g.id = e.group_id
-       JOIN students s ON s.id = e.student_id
-       WHERE g.template_group_id = ? ORDER BY s.first_name, s.last_name, e.enrolled_at`, [id]
-    );
-    return generations.map((generation) => ({
-      ...generation,
-      students: students.filter((student) => student.group_id === generation.group_id)
-        .map(({ group_id: _group, ...student }) => student),
-    }));
+    return generations;
   }
 
   hydrate(row) {
